@@ -752,7 +752,10 @@ def beside(v, size):
         rows = np.array(rows)
         others = np.concatenate([boxes[k] for i, j, l in around if (k := (x + i, y + j, z + l)) in boxes])
         gap = ((p[rows, None] - p[None, others]) ** 2).sum(axis=2)
-        yield rows, others, gap, n[rows] @ n[others].T > 0.86
+        # A point always faces the way it faces itself, even one on a sliver
+        # that has no normal: without this it divides by nothing, and turns
+        # every seat near it black.
+        yield rows, others, gap, (n[rows] @ n[others].T > 0.86) | (rows[:, None] == others)
 
 
 def evened(v, light, gone, sigma):

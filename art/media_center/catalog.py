@@ -32,6 +32,12 @@ def _returns():
     circulation.returns_cart()
 
 
+def _chromebooks():
+    import circulation
+
+    circulation.chromebook_cart()
+
+
 def _computer():
     import circulation
     from studio import group
@@ -40,7 +46,7 @@ def _computer():
         circulation.staff_side()
 
 
-PROPS += [("returns cart", _returns), ("return truck", _book_bin, (0.6, -1.0, 1.1)), ("exit door", lambda: __import__("shell").emergency_exit(), (0.3, -1.0, 0.2))]
+PROPS += [("returns cart", _returns), ("Chromebook cart", _chromebooks, (0.9, -1.0, 0.6)), ("return truck", _book_bin, (0.6, -1.0, 1.1)), ("exit door", lambda: __import__("shell").emergency_exit(), (0.3, -1.0, 0.2))]
 
 PROPS += [
     ("booth", lambda: (seating.booth_bench(), __import__("studio").group((0, 0.78, 0), (0, 0, 3.14159)).__enter__() and None)),
@@ -68,10 +74,11 @@ PROPS += [
     ("round table", tables.round_table),
     ("conference table", tables.conference_table, (1.0, -1.0, 0.8)),
     ("base cabinets", lambda: tables.base_cabinets(1.8)),
+    ("fitted cabinets", lambda: tables.base_cabinets(1.8, fitted=True)),
 ]
 import office
 
-PROPS += [("lunch bag", office.lunch_bag), ("binder", lambda: office.binder(office.paper)), ("ball mic", office.blue_mic)]
+PROPS += [("lunch bag", office.lunch_bag), ("binder", lambda: office.binder(office.paper)), ("standing binder", lambda: office.standing_binder(__import__("props.finishes", fromlist=["x"]).poly_blue, 0.065, "REPAIRS"), (-1.0, -0.6, 0.4)), ("exit sign", lambda: __import__("shell").exit_sign(), (0.3, -1.0, 0.15)), ("ball mic", office.blue_mic)]
 PROPS = [p for p in PROPS if p[0] != "booth"]
 
 from props import recording, workspace
@@ -84,6 +91,7 @@ PROPS += [
     ("broadcast mic", recording.studio_mic),
     ("studio headphones", recording.headphones),
     ("book truck", workspace.book_truck),
+    ("parts bin", workspace.parts_bin, (.3, -1, .8)),
     ("paper flowers", workspace.posy),
     ("book stack", workspace.stack),
     ("desk pen cup", workspace.pen_cup),

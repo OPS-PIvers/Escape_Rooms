@@ -8,7 +8,7 @@ front() is modelled in the turned frame (see shared.py) and stage.py
 builds it inside the quarter turn; everything else here is in the plan
 frame."""
 
-from math import ceil, floor, pi, sin
+from math import pi, sin
 
 from forms import loft
 from studio import box, cyl, group, item, light, mark, material, mesh, plane, text, tube
@@ -80,7 +80,6 @@ pale_shade = material("Shade fabric pale", "bfc1bd", 0.8, speckle=40)
 post_black = material("Window post black", "1c1d1f", 0.66)
 # The mean of the carpet picture as daylight.js shows it, for the bounced light.
 carpet = material("Carpet", "525357", 0.95)
-tbar = material("Ceiling T-bar", "bcbcb9", 0.53, 0.06)
 steel_door = material("Door steel", "8d9094", 0.42, 0.3)
 sign_red = material("Sign red", "c11f26", 0.4)
 snow = material("Drifted snow", "e6edf5", 0.92, micro=60)
@@ -247,14 +246,8 @@ def ceilings():
         tiled(hx0, PLAN_X0, hy0, hy1, HEIGHT, 2 * G, "ceiling", face=-1)
         tiled(PLAN_X0, hx1, hy0, hy1 - 0.196, HEIGHT, 2 * G, "ceiling", face=-1)
         tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, HEIGHT, 2 * G, "ceiling", face=-1)
-    with item("ceiling-grid"):
-        # The white T-bar grid every 0.61 m (the ceiling picture is bare
-        # tile): thin flanges just under the tile face.
-        for gx0, gx1, gy0, gy1 in ((OFFICE_X0, PLAN_X1, PLAN_Y0, PLAN_Y1), (hx0, hx1, hy0, hy1), (SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0)):
-            for k in range(ceil(gx0 / G + 1e-6), floor(gx1 / G - 1e-6) + 1):
-                plane((k*G,(gy0+gy1)/2,HEIGHT-.002),.021,gy1-gy0,tbar,rot=(pi,0,0))
-            for k in range(ceil(gy0 / G + 1e-6), floor(gy1 / G - 1e-6) + 1):
-                plane(((gx0+gx1)/2,k*G,HEIGHT-.0025),gx1-gx0,.021,tbar,rot=(pi,0,0))
+    # The white T-bar grid every 0.61 m is drawn by the game, in finish of
+    # assets/js/media/daylight.js: a bar is narrower than a light sample.
     with item("building"):
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, HEIGHT + 0.08, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, paint, 0)
@@ -454,17 +447,17 @@ def front():
     # Door A is locked; door B stands open; the staff offices are shut.
     # The study rooms' doors open out over the main floor (their tables
     # fill the rooms); assets/js/media/view.js swings door A to 1.3.
-    hang(*DOOR_A, OPEN_H, "door-a", hinge="right", y=Y1 + 0.03, swing=1.3, into=1, m=door_walnut)
+    hang(*DOOR_A, OPEN_H, "door-a", hinge="right", y=Y1 + 0.03, swing=1.3, into=1, m=door_walnut, closer=False)
     hang(*DOOR_B, OPEN_H, "door-b", y=Y1 + 0.03, open_=-1.15, into=-1, m=door_walnut)
     for k, (d0, d1) in enumerate(office_doors):
         # The office you can walk into (the second) has its own door
         # (office.py hangs its coat hooks); the game swings it open and
         # shut, in against the south wall (view.js: 1.5).
         if k == 1:
-            hang(d0, d1, OPEN_H, "door-office", y=Y1 + 0.03, swing=1.5, into=1, m=door_walnut)
+            hang(d0, d1, OPEN_H, "door-office", y=Y1 + 0.03, swing=1.5, into=1, m=door_walnut, closer=False)
             continue
         if k == 2:
-            hang(d0, d1, OPEN_H, "lab-door", hinge="right", y=Y1 + 0.03, swing=1.5, into=1, m=door_walnut)
+            hang(d0, d1, OPEN_H, "lab-door", hinge="right", y=Y1 + 0.03, swing=1.5, into=1, m=door_walnut, closer=False)
             continue
         hang(d0, d1, OPEN_H, f"office-door-{k}", hinge="right", y=Y1 + 0.03, into=-1, m=door_walnut)
     # Partitions between the rooms and the back wall.
@@ -550,7 +543,7 @@ def outer():
         for bay, (a, b, lo, hi) in enumerate(holes):
             window_bay(a, b, ((.26, .26, .56), (.74, 1.2, .40), (.42, .26, .26))[bay], bay + 2)
             with group(((a + b) / 2, 0, 0)):
-                convector(b - a)
+                convector(b - a - 0.07)
     for y0, y1 in EAST_WIN:
         light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 92, "b6cae6", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
     # No sun: it's snowing hard enough to lose the far side of the lot, so
@@ -565,6 +558,16 @@ def outer():
         for x in (HALF_X - 0.006, HALF_X + HALF_T + 0.006):
             box(x, y, 0.05, 0.012, PLAN_Y1 - HALF_Y0, 0.1, trim_grey, 0.001)
         box(HALF_X + HALF_T / 2, HALF_Y0 - 0.006, 0.05, HALF_T + 0.024, 0.012, 0.1, trim_grey, 0.001)
+
+
+def exit_sign():
+    """A lit exit sign, face to -Y: green letters let into the white face of
+    a thermoplastic housing, a canopy above it."""
+    box(0, 0, 0, 0.330, 0.046, 0.190, fixture_white, 0.007)
+    box(0, -0.0236, 0, 0.306, 0.0024, 0.166, laminate, 0.0008)
+    text("EXIT", 0, -0.0258, 0, 0.128, exit_glow, "Sans-Bold")
+    box(0, 0, 0.0985, 0.120, 0.060, 0.009, fixture_white, 0.003)
+    cyl(0.140, -0.0252, -0.0735, 0.0030, 0.0016, F.red, rot=(pi / 2, 0, 0), n=12)
 
 
 EXIT_DOOR = (5.6, 6.55)  # the classroom's emergency exit, plan x
@@ -603,9 +606,7 @@ def emergency_exit():
             cyl(0.0, -0.02, z, 0.01, 0.1, alu, n=12)
         door_closer(h)
     with item("exit-sign"), group(((x0 + x1) / 2, PLAN_Y1 - 0.08, OPEN_H + 0.3)):
-        box(0, 0, 0, 0.34, 0.05, 0.17, black_plastic, 0.006)
-        box(0, -0.026, 0, 0.3, 0.004, 0.13, exit_glow, 0)
-        text("EXIT", 0, -0.03, 0, 0.09, black_plastic, "Sans-Bold")
+        exit_sign()
 
 
 def _wall_x(x0, x1, y, holes, faces=-1, tile=False):
@@ -775,9 +776,7 @@ def half_caf_walls():
     with group((hx0, 0, 0), rot=(0, 0, pi / 2)):
         pair(m0, m1, OPEN_H + 0.3, ("door-r", "door-l"), y=0.06, swing=1.4, into=1, m=frame_grey)
     with item("exit-sign"), group((hx0 + 0.08, (m0 + m1) / 2, OPEN_H + 0.5), rot=(0, 0, pi / 2)):
-        box(0, 0, 0, 0.34, 0.05, 0.17, black_plastic, 0.006)
-        box(0, -0.026, 0, 0.3, 0.004, 0.13, exit_glow, 0)
-        text("EXIT", 0, -0.03, 0, 0.09, black_plastic, "Sans-Bold")
+        exit_sign()
 
 
 def column():

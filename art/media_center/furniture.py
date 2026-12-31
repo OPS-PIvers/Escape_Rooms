@@ -303,6 +303,10 @@ def lounge(c):
 CAF_STOOLS = ((0.0, 0.03), (0.03, -0.05), (0.17, 0.09), (0.01, 0.02), (0.0, -0.04), (0.05, 0.05), (0.14, -0.10), (0.02, 0.02))
 
 
+# The middle of the two café tables: 0.7 m clear of the booths behind them.
+CAF_TABLE_Y = -14.24
+
+
 def half_caf(c):
     """The Half Caf, between the cafeteria and the media center: a high
     counter with eight stools along Conference Room A's back, two tables,
@@ -319,16 +323,16 @@ def half_caf(c):
     # between the counter stools and their chairs (on the north side, so
     # the booths along the wall keep their own way in).
     for i, x in enumerate((hx0 + 2.25, hx0 + 4.1)):
-        y = -14.3
+        y = CAF_TABLE_Y
         # Turned so the screen hangs away from the chairs' knees.
         with item(f"table-cafe-{4 + i}"), group((x, y, 0), rot=(0, 0, pi)):
-            training_table(1.5, 0.75)
+            training_table(1.5, 0.6)
         for dx in (-0.38, 0.38):
-            for dy, r in ((0.58, 0.0),):
+            for dy, r in ((0.505, 0.0),):
                 with item(f"chair-{c}"), group((x + dx, y + dy, 0), rot=(0, 0, r + rng.uniform(-0.15, 0.15))):
                     poly_chair()
                 c += 1
-    lived_in.half_caf([(hx0 + 2.25, -14.3), (hx0 + 4.1, -14.3)], (hx0 + 0.02 + 3.25 / 2, hy1 - 0.4, 1.0001),
+    lived_in.half_caf([(hx0 + 2.25, CAF_TABLE_Y), (hx0 + 4.1, CAF_TABLE_Y)], (hx0 + 0.02 + 3.25 / 2, hy1 - 0.4, 1.0001),
                       [hx0 + 0.875 + i * 1.75 for i in range(6)], hy0 + 0.02)
     lived_in.half_caf_wall(hx0, PLAN_X0 - WALL, ROOM_A[0] - PART, 1.0, MAIN[1] + 0.50)
     # Wall booths: a table end-on to the south wall, a bench either side.
@@ -362,7 +366,7 @@ def conf_b(c):
             c += 1
     with item("conf-b"):
         with group((x0 + 0.25 + 0.7, SOUTH_Y + 0.3, 0), rot=(0, 0, pi)):
-            base_cabinets(1.4)
+            base_cabinets(1.4, fitted=True)
         with group((x0 + 0.25 + 0.7, SOUTH_Y + 0.17, 2.25), rot=(0, 0, pi)):
             wall_cabinets(1.4)
     return c

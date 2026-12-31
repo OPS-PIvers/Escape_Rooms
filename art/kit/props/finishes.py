@@ -31,6 +31,7 @@ SPECS = {
     # A standby LED that goes out with the mains (switched rooms).
     "mains_lamp": (material, ("Mains lamp", "7c1d1b", 0.3), dict(emit=("ff3030", 3.0))),
     "grey_plastic": (material, ("Graphite plastic", "2b2d31", 0.42), {}),
+    "packing_tape": (material, ("Packing tape", "b08a55", 0.22), dict(coat=0.4)),
     "rubber": (material, ("Black rubber", "121212", 0.7), {}),
     "edge_band": (material, ("Grey edge band", "8e9093", 0.45), {}),
     # Fabrics and seat plastics.

@@ -30,7 +30,7 @@ def build():
         text("PRINT   LAB", -4.73, 5.993, 1.56, .086, F.copy_paper, "Sans-Regular")
     # Flat work bench, exposure unit and file copies.
     with item("lab-bench"), group((-3.16, 8.88, 0)):
-        tables.base_cabinets(2.18, .72, top=F.honey, blind=True)
+        tables.base_cabinets(2.18, .72, top=F.honey, blind=True, fitted=True)
         with group((-.69, .03, .9), rot=(0, 0, .08)):
             for i in range(4):
                 with group((0, 0, .014*i), rot=(0, 0, -.03*i)):
@@ -104,7 +104,7 @@ def build():
         light((-7.06, 8.38, 2.42), 30, "ffcf9a", .85, (-7.06, 8.9, .95))
         light((-7.07, 6.85, 2.26), 13, "a9cdff", .6, (-8.5, 7.46, 1.45))
     with item("booth-desk"), group((-7.06, 8.735, 0)):
-        tables.base_cabinets(2.34, .74, top=F.honey)
+        tables.base_cabinets(2.34, .74, top=F.honey, fitted=True)
         for side in [-1, 1]:
             with group((.77*side, .1, .9), rot=(0, 0, -side*.25)):
                 recording.monitor_speaker()

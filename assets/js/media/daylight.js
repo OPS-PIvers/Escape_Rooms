@@ -48,6 +48,7 @@ uniform sampler2D wallMap;
 #define LINED (surfaceKind>27.5&&surfaceKind<28.5)
 #define MOULDED (surfaceKind>20.5&&surfaceKind<21.5)
 #define JACKET (surfaceKind>26.5&&surfaceKind<27.5)
+#define VINYL (surfaceKind>28.5&&surfaceKind<29.5)
 // The storm outside: how much of a clear winter day's light is left.
 #define STORM .55
 // The navy upholstery's threads as a share of its own mean brightness. The
@@ -74,9 +75,10 @@ export function grain([name, , , , kind]) {
   if (kind !== 0) return undefined;
   if (name === "Carpet") return 24;
   if (/^(Novel cover|Paper print|Sticky label print)$/.test(name)) return 25;
-  if (/^(Sectional blue|Lounge weave|Pale grey|Armchair (navy|ash|red)) felt$/.test(name)) return 26;
+  if (/^(Sectional blue|Lounge weave|Pale grey|Charcoal seat|Armchair (navy|ash|red)) felt$|^Sofa back fabric$/.test(name)) return 26;
   if (/^Book jacket /.test(name)) return 27;
   if (name === "Triangle line felt") return 28;
+  if (/ vinyl$/i.test(name) && /seat/i.test(name)) return 29;
   if (/laminate|copier white/i.test(name)) return 20;
   if (/polypropylene/i.test(name)) return 21;
   if (/eggshell wall/i.test(name)) return 22;
@@ -121,13 +123,16 @@ export const albedo = `
     float far=smoothstep(.0007,.0030,length(fwidth(at)));
     float weave=side.x*cloth(at.zy)+side.y*cloth(at.xz)+side.z*cloth(at.xy);
     vec3 plain=vec3(dot(albedo,vec3(.3,.55,.15)));
-    // The grey armchairs are a heathered cloth: light and dark flecks.
+    // Every yarn takes the dye a little differently, which is what tells
+    // cloth from paint across a room. The grey armchairs are a heathered
+    // cloth, with light and dark flecks.
     float grey=(1.-smoothstep(.02,.05,(max(albedo.r,albedo.b)-min(albedo.r,albedo.b))/max(plain.g,.01)))*(1.-smoothstep(.38,.43,plain.g));
     vec2 yarn=side.y>.5?at.xz:vec2(side.x>.5?at.z:at.x,at.y);
     float across=length(fwidth(yarn));
     float heather=(yarns(yarn*vec2(430.,380.))-.5)*(1.-smoothstep(.0009,.0026,across))
       +.5*(yarns(yarn*vec2(170.,130.)+9.)-.5)*(1.-smoothstep(.0026,.0070,across));
-    albedo=mix(plain,albedo,.74)*mix(1.,weave,.45*(1.-far))*(1.+.34*heather*grey);
+    float slub=(yarns(yarn*vec2(46.,210.)+3.)+yarns(yarn.yx*vec2(52.,230.)+17.)-1.)*(1.-smoothstep(.0030,.0085,across));
+    albedo=mix(plain,albedo,.74)*mix(1.,weave,.55*(1.-far))*(1.+.34*heather*grey+(.16*heather+.15*slub)*(1.-grey));
   }
   if(CARPET){
     // The real floor is 60 cm tiles, most of them cut by a thin navy line
@@ -243,11 +248,22 @@ export const detail = `
     // Heavy basket-woven cloth: the threads stand up, and the sheen goes
     // where people's arms have been.
     vec2 q=abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy;
-    height+=.00020*cloth(q)*resolve(.0011,footprint);
-    albedo*=1.+.10*(noise3(local*6.)-.5);
+    height+=.00026*cloth(q)*resolve(.0011,footprint);
+    // Rubbed a shade paler along the arms and the front of the seat.
+    albedo*=1.+.16*(noise3(local*6.)-.5)+.08*(noise3(local*21.)-.5);
   }else if(family==28){
     // The lines are woven in, so only the cloth's own threads stand up.
     height+=.00030*dot(texture2D(chairMap,coords.xy/vec2(.44,.495)).rgb,vec3(.3,.55,.15))*resolve(.0011,footprint);
+  }else if(family==29){
+    // Upholstery vinyl: a pressed leather grain, little plates between fine
+    // creases, rubbed smoother where people sit. Two sizes, so that neither
+    // reads as a pattern.
+    float a=noise3(local*520.),b=noise3(local*1130.+7.);
+    float plate=smoothstep(.0,.16,abs(a-.5))*.7+smoothstep(.0,.2,abs(b-.5))*.3;
+    height+=.00006*plate*resolve(.0016,footprint);
+    float worn=noise3(vec3(local.xz*5.,2.))*max(0.,n.y);
+    rough+=.05-.07*worn+.05*(1.-resolve(.0016,footprint));
+    albedo*=1.+.09*(noise3(local*4.)-.5)-.10*(1.-plate)*resolve(.0016,footprint);
   }else if(family==9&&n.y>.5&&coords.y>.5){
     // The top of a shelved book: leaves ruled across its thickness, darker
     // where they go down between the covers (books.py::_leaves).
@@ -293,6 +309,8 @@ export const finish = `
   float bounce=(1.-booth*.62)*(1.-office*(1.-lampNow)*.86);
   c+=vec3(.94,.989,1.10)*bounce*((.003+.007*black)*(.42+.71*fill)+.007*grazing*black);
   c+=vec3(.70,.83,1.02)*skyFacing*(.39*albedo+.008)*(.32+.65*fill);
+  // No corner of a lit room is ink: a little always finds its way in.
+  c+=albedo*vec3(.95,.98,1.04)*.045*lampNow*bounce*(1.-smoothstep(.0,.12,dot(light,vec3(.26,.64,.10))));
   c*=vec3(1.+.016*fill,1.,.973)+vec3(-.02,.03,.09)*windowLight;
   // A rolling range can't cast permanent shadows on its neighbour.
   // Approximate occlusion inside each 34 cm shelf bay in the range's
@@ -316,8 +334,10 @@ export const finish = `
     albedo*=mix(vec3(.215,.2,.152),vec3(.15,.138,.102),glowAtEdge);
   }
   if(at.y>2.895){
-    // Slightly warmer mineral tiles than the painted T-bar. The dark
-    // shadow line is filtered by coverage, including at a grazing angle.
+    // Slightly warmer mineral tiles than the painted T-bar, which is drawn
+    // here with the light of the tile beside it: a bar 2 cm wide is narrower
+    // than a light sample. Its shadow line is filtered by coverage, including
+    // at a grazing angle.
     vec2 pitch=abs(fract(at.xz/.61+.5)-.5)*.61;
     vec2 px=clamp(fwidth(at.xz),vec2(.001),vec2(.08));
     vec2 edge=clamp(vec2(.5)+(vec2(.011)-pitch)/px,0.,1.);
@@ -325,9 +345,21 @@ export const finish = `
     vec2 rim=clamp(vec2(.5)+(vec2(.014)-pitch)/px,0.,1.);
     float line=max(rim.x,rim.y)-flange;
     float cell=hash3(vec3(floor(at.xz/.61),.7));
-    c*=vec3(1.02,1.01,1.)*(.962+.069*cell);
-    c*=1.-line*.48-flange*.055;
+    float tiles=step(kind,3.)*step(.5,-n.y);
+    c*=mix(vec3(1.),vec3(1.02,1.01,1.)*(.962+.069*cell),tiles);
+    c=mix(c,c/max(albedo,vec3(.05))*vec3(.80,.80,.79),flange*tiles);
+    c*=1.-line*.42*tiles;
+    // Only bounced light reaches a ceiling whose lamps are let into it. An
+    // eye in the room still reads white tile, over the dark carpet too.
+    float up=dot(light,vec3(.26,.64,.10));
+    c*=mix(1.,clamp(pow(.76/max(up,.03),.62),1.,2.6),lampNow*tiles);
     c+=vec3(.036,.046,.060)*windowLight;
+  }
+  if(CLOTH||LINED){
+    // Loose fibre ends stand off woven cloth and catch the light where it
+    // turns away from you: a seat's edges and arms read as soft and round.
+    float rim=grazing*(.35+.65*grazing);
+    c+=(mix(albedo,vec3(value),.35)*.85+vec3(.012,.0125,.0135))*rim*fill;
   }
   if(CARPET){
     // The pile's sheen at a low angle, and the snow light in a pool in

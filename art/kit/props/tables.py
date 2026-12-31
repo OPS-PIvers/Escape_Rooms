@@ -7,10 +7,42 @@ Long side along x unless noted."""
 from math import atan2, cos, hypot, pi, sin, tau
 
 from forms import loft, rrect, sheet
-from studio import box, brass, cyl, item, lathe, mark, mesh, tube
+from studio import box, brass, cyl, group, item, lathe, mark, mesh, tube
 
 from props import finishes as F
 from props.seating import caster
+
+
+def _glide(x, y, z=0.011, r=0.017):
+    """A levelling foot: a black nylon disc on a threaded steel stem, holding
+    the panel above it `z` off the floor."""
+    cyl(x, y, 0.003, r, 0.006, F.black_plastic, n=16)
+    cyl(x, y, 0.006 + z / 2, 0.005, z, F.chrome, n=10)
+
+
+def _angle_bracket(x, y, z, side, w=0.05, leg=0.042):
+    """A folded steel bracket screwed up under a top and against a panel
+    whose inside face is at `x`; `side` is which way the open floor lies."""
+    box(x + side * 0.0015, y, z - leg / 2, 0.003, w, leg, F.silver, 0.001)
+    box(x + side * leg / 2, y, z - 0.0015, leg, w, 0.003, F.silver, 0.001)
+    for k in (-1, 1):
+        cyl(x + side * 0.0038, y + k * w * 0.27, z - leg * 0.6, 0.0045, 0.002, F.chrome, rot=(0, pi / 2, 0), n=10)
+
+
+def _slab_table(w, d, h, t, top, ends, inset=0.004, gap=0.007):
+    """A thick banded top carried on slab ends: a shadow gap where top and
+    ends meet on steel spacers, brackets inside, and levelling feet that
+    lift the slabs clear of the floor."""
+    # Thinner lines than the gap (the band's own joint) draw as dashes.
+    box(0, 0, h - t / 2, w, d, t, top, 0.0028)
+    foot, tall = 0.012, h - t - gap - 0.012
+    for s in (-1, 1):
+        x = s * (w / 2 - t / 2 - inset)
+        box(x, 0, foot + tall / 2, t, d - 2 * inset, tall, ends, 0.0022, along=2)
+        box(x, 0, h - t - gap / 2, t - 0.012, d - 0.03, gap, F.grey_plastic, 0)
+        for y in (-1, 1):
+            _glide(x, y * (d / 2 - 0.07), foot)
+            _angle_bracket(x - s * t / 2, y * (d / 2 - 0.12), h - t, -s)
 
 
 def training_table(w=1.5, d=0.6, h=0.74, *, folding=False):
@@ -65,17 +97,19 @@ def puzzle_table(w=2.4, d=1.0, h=0.98, ends=None, top=None):
     `ends` is another finish for the slabs and the modesty panel, their
     front edges banded like the top. `top` is another finish for the top."""
     mark("table", w=w, d=d, h=h)
-    box(0, 0, h - 0.019, w, d, 0.038, top or F.laminate_grey, 0.003)
-    m = ends or F.laminate_grey
+    m, t = ends or F.laminate_grey, 0.038
+    _slab_table(w, d, h, t, top or F.laminate_grey, m)
+    # The modesty panel hangs between the slabs, an eased edge at its foot,
+    # and two steel rails run the length of the top either side of it.
+    long = w - 2 * t - 0.012
+    box(0, 0, h - t - 0.208, long, 0.026, 0.400, m, 0.002)
+    for y in (-1, 1):
+        box(0, y * d * 0.27, h - t - 0.0125, long - 0.09, 0.04, 0.025, F.silver, 0.003)
     for s in (-1, 1):
-        # Run up past the top's rounded lower edge: two rounded edges meeting
-        # leave a groove thinner than a pixel, which draws as a dashed line.
-        box(s * (w / 2 - 0.019), 0, (h - 0.032) / 2, 0.038, d, h - 0.032, m, 0.003, along=2)
-        if ends:
-            for y in (-1, 1):
-                box(s * (w / 2 - 0.019), y * (d / 2 + 0.0004), (h - 0.036) / 2, 0.036, 0.0012, h - 0.04, F.laminate_grey, 0)
-    # The modesty panel meets the underside of the top.
-    box(0, 0, h - 0.244, w - 0.076, 0.03, 0.412, m, 0.0)
+        # Where it is screwed to them.
+        for z in (0.09, 0.32):
+            box(s * (long / 2 - 0.021), -0.0145, h - t - z, 0.042, 0.003, 0.05, F.silver, 0.001)
+            cyl(s * (long / 2 - 0.028), -0.0165, h - t - z, 0.0045, 0.002, F.chrome, rot=(pi / 2, 0, 0), n=10)
 
 
 def bar_counter(w=3.25, d=0.6, h=1.0, legs=3):
@@ -83,15 +117,25 @@ def bar_counter(w=3.25, d=0.6, h=1.0, legs=3):
     ends, open underneath, a rail along the wall side (+Y). The knees go
     in from -Y."""
     mark("table", w=w, d=d, h=h)
-    box(0, 0, h - 0.019, w, d, 0.038, F.laminate, 0.003)
+    t = 0.038
+    box(0, 0, h - t / 2, w, d, t, F.laminate, 0.0028)
     for k in range(legs):
         x = -(w / 2 - 0.025) + (w - 0.05) * k / (legs - 1)
         if 0 < k < legs - 1:
-            box(x, 0.02, (h - 0.032) / 2, 0.05, d - 0.1, h - 0.032, F.laminate, 0.003)
+            box(x, 0.02, (h - t + 0.012) / 2, 0.05, d - 0.1, h - t - 0.012, F.laminate, 0.003)
+            deep = d - 0.1
         else:
-            # Flush with the top: a lip of a millimetre or two bakes as a smudge.
-            box(x, 0, (h - 0.036) / 2, 0.05, d, h - 0.036, F.laminate, 0)
+            # A shadow gap under the top, and feet that lift it off the floor.
+            box(x, 0, (h - t - 0.007 + 0.012) / 2, 0.05, d - 0.006, h - t - 0.019, F.laminate, 0.0022)
+            box(x, 0, h - t - 0.0035, 0.038, d - 0.03, 0.007, F.grey_plastic, 0)
+            deep = d
+        for y in (-1, 1):
+            _glide(x, y * (deep / 2 - 0.06), 0.012)
     box(0, d / 2 - 0.05, h - 0.14, w - 0.1, 0.03, 0.2, F.laminate, 0)
+    # A steel rail under the front edge, so three metres of top don't sag.
+    for k in range(legs - 1):
+        x = -(w / 2 - 0.025) + (w - 0.05) * (k + 0.5) / (legs - 1)
+        box(x, -d / 2 + 0.09, h - t - 0.0125, (w - 0.05) / (legs - 1) - 0.09, 0.04, 0.025, F.silver, 0.003)
 
 
 def side_table(h=0.665, dia=0.42, reach=0.30):
@@ -130,14 +174,19 @@ def booth_table(length=1.8, d=0.75, panel=None):
     mark("table", w=length, d=d, h=0.75)
     if panel:
         t = 0.038
-        box(0, 0, 0.75 - t / 2, length, d, t, panel, 0.0015)
-        for s in (-1, 1):
-            box(s * (length / 2 - t / 2 - 0.004), 0, (0.75 - t + 0.012) / 2, t, d - 0.012, 0.75 - t - 0.012, panel, 0.0015, along=2)
-            for y in (-1, 1):
-                cyl(s * (length / 2 - t / 2 - 0.004), y * (d / 2 - 0.07), 0.007, 0.014, 0.014, F.black_plastic, n=12)
-        box(0, 0, 0.75 - t - 0.17, length - 2 * t - 0.006, 0.019, 0.34, panel, 0.0015)
+        _slab_table(length, d, 0.75, t, panel, panel)
+        long = length - 2 * t - 0.012
+        box(0, 0, 0.75 - t - 0.17, long, 0.019, 0.33, panel, 0.0015)
+        for y in (-1, 1):
+            box(0, y * d * 0.3, 0.75 - t - 0.0125, long - 0.09, 0.04, 0.025, F.silver, 0.003)
         return
-    box(0, 0, 0.735, length, d, 0.03, F.laminate, 0.004)
+    if length < 1.2:
+        # A table for two stands on one column.
+        _banded(lambda q, z: rrect(length - 2 * q, d - 2 * q, 0.03 - q, 5, z), 0.75, 0.03)
+        _star_base(0.75, reach=0.92, turn=atan2(d, length))
+        return
+    box(0, 0, 0.75 - 0.004, length, d, 0.008, F.laminate, 0.003)
+    box(0, 0, 0.75 - 0.019, length - 0.002, d - 0.002, 0.022, F.edge_band, 0.004)
     for s in (-1, 1):
         x = s * (length / 2 - 0.35)
         cyl(x, 0, 0.37, 0.04, 0.7, F.silver, n=20)
@@ -145,26 +194,47 @@ def booth_table(length=1.8, d=0.75, panel=None):
         box(x, 0, 0.7, 0.06, d - 0.25, 0.03, F.silver, 0.008)
 
 
+def _banded(outline, h, t):
+    """A white laminate sheet over a grey banded board with eased edges:
+    `outline(inset, z)` gives the ring at that height."""
+    loft([outline(0.0035, h - t), outline(0.0010, h - t + 0.003), outline(0.0010, h - 0.0075)], F.edge_band, cap=(True, False), name="Table edge")
+    loft([outline(0.0010, h - 0.0075), outline(0.0, h - 0.0065), outline(0.0, h - 0.0015), outline(0.0015, h)], F.laminate, cap=(False, True), name="Table top")
+
+
 def square_table(w=0.9, h=0.74):
-    """Square white café table on a four-star base with glides."""
+    """Square white café table: a banded top on a steel spider, a round
+    column and a four-star foot whose arms taper to levelling glides."""
     mark("table", w=w, d=w, h=h)
-    loft([rrect(w, w, 0.02, 3, h - 0.03), rrect(w, w, 0.02, 3, h)], F.laminate, name="Table top")
-    cyl(0, 0, h / 2, 0.035, h - 0.06, F.silver, n=20)
+    _banded(lambda q, z: rrect(w - 2 * q, w - 2 * q, 0.03 - q, 5, z), h, 0.03)
+    _star_base(h)
+
+
+def _star_base(h, reach=1.0, turn=pi / 4):
+    """A round column on a four-star foot with a steel spider under the top.
+    reach: how long the arms are, 1 for a 0.9 m square top."""
+    cyl(0, 0, h / 2, 0.033, h - 0.07, F.silver, n=28)
+    # The collars where the column meets its foot and its spider.
+    lathe(0, 0, 0, [(0.0, 0.028), (0.05, 0.028), (0.056, 0.036), (0.056, 0.082), (0.050, 0.092), (0.034, 0.094)], F.silver, 28)
+    lathe(0, 0, 0, [(0.034, h - 0.078), (0.044, h - 0.074), (0.075, h - 0.038), (0.075, h - 0.0315), (0.0, h - 0.0315)], F.silver, 28)
     for k in range(4):
-        a = pi / 4 + k * pi / 2
-        tube([(0, 0, 0.08), (0.36 * cos(a), 0.36 * sin(a), 0.03)], 0.02, F.silver)
-        cyl(0.36 * cos(a), 0.36 * sin(a), 0.012, 0.022, 0.024, F.rubber, n=12)
-    for k in range(4):
-        a = pi / 4 + k * pi / 2
-        tube([(0, 0, h - 0.06), (0.2 * cos(a), 0.2 * sin(a), h - 0.035)], 0.012, F.silver)
+        a = turn + k * pi / 2
+        with group(rot=(0, 0, a)), group(scale=(reach, 1, 1)):
+            # One arm of the foot: a steel section that thins as it runs out.
+            loft([[(x, y, z + c) for y, z, _ in rrect(b, 2 * e, min(b, 2 * e) * 0.36, 4)] for x, b, e, c in
+                  ((0.03, 0.050, 0.026, 0.054), (0.12, 0.047, 0.021, 0.049), (0.25, 0.043, 0.016, 0.040), (0.345, 0.040, 0.013, 0.034), (0.372, 0.034, 0.008, 0.032))],
+                 F.silver, name="Table foot")
+            cyl(0.348, 0, 0.018, 0.0055, 0.016, F.chrome, n=10)
+            cyl(0.348, 0, 0.0065, 0.021, 0.013, F.rubber, n=18)
+            box(0.15, 0, h - 0.0345, 0.19, 0.034, 0.007, F.silver, 0.0015)
+            for x in (0.12, 0.225):
+                cyl(x, 0, h - 0.0392, 0.0045, 0.0024, F.chrome, n=10)
 
 
 def round_table(dia=1.2, h=0.74):
     """A round white conference table on a F.silver disc pedestal."""
     mark("table", w=dia, d=dia, h=h, round=True)
     r = dia / 2
-    loft([[(r * cos(k * tau / 96), r * sin(k * tau / 96), h - 0.03) for k in range(96)],
-          [(r * cos(k * tau / 96), r * sin(k * tau / 96), h) for k in range(96)]], F.laminate, name="Table top")
+    _banded(lambda q, z: [((r - q) * cos(k * tau / 96), (r - q) * sin(k * tau / 96), z) for k in range(96)], h, 0.03)
     cyl(0, 0, h / 2, 0.05, h - 0.04, F.silver, n=24)
     lathe(0, 0, 0, [(0.0, 0.0), (0.32, 0.0), (0.32, 0.012), (0.2, 0.03), (0.06, 0.045)], F.silver, 32)
     cyl(0, 0, h - 0.045, 0.2, 0.02, F.silver, n=24)
@@ -224,8 +294,22 @@ def cube_table(s=0.62, *, lid=None, wood="maple", long=None):
     for i in (-1,1):
         for j in (-1,1):
             box(i*(s/2-.072),j*(long/2-.072),.036,.068,.068,.072,F.black_plastic,.004)
+    def corners(tall):
+        """An eased post up each corner, a hair proud of the panels."""
+        for i in (-1, 1):
+            for j in (-1, 1):
+                box(i*(s/2-.0105), j*(long/2-.0105), .072+tall/2, .0165, .0165, tall, panel, .0035, along=2)
+
+    # A dark plinth the feet are screwed to, seen only as shade.
+    box(0,0,.064,s-.10,long-.10,.016,F.black_plastic,0)
+    for i in (-1,1):
+        for j in (-1,1):
+            cyl(i*(s/2-.072),j*(long/2-.072),.0025,.028,.005,F.rubber,n=18)
     if not lid:
-        box(0,0,(h+.072-.024)/2,s-.006,long-.006,h-.024-.072,panel,.003,along=up)
+        tall = h-.024-.072
+        box(0,0,.072+tall/2,s-.036,long-.0072,tall,panel,.0015,along=up)
+        box(0,0,.072+tall/2,s-.0072,long-.036,tall,panel,.0015,along=up)
+        corners(tall)
         box(0,0,h-.021,s-.009,long-.009,.006,F.edge_band,.001)
         box(0,0,h-.009,s,long,.018,panel,.004)
         return
@@ -267,11 +351,12 @@ def cube_table(s=0.62, *, lid=None, wood="maple", long=None):
                 cyl(x,y,h+.0025,.031,.001,F.pages,n=36)
 
 
-def base_cabinets(w, d=0.6, h=0.9, top=None, blind=False):
+def base_cabinets(w, d=0.6, h=0.9, top=None, blind=False, fitted=False):
     """A run of white F.laminate base cabinets with a countertop and steel
     bar pulls, doors every 0.45 m or so, front toward -Y. blind: the last
     bay, at +x, is a fixed panel, for a run that ends in a corner behind
-    other furniture."""
+    other furniture. fitted: round bar pulls on posts, a lock in each door,
+    a banded worktop and a splashback along the wall."""
     mark("furniture", w=w, d=d, h=h)
     n = max(1, round(w / 0.45))
     dw = w / n
@@ -283,9 +368,26 @@ def base_cabinets(w, d=0.6, h=0.9, top=None, blind=False):
         # with it: a gap there would draw as a dashed black line.
         left, right = (0 if i == 0 else 0.003), (0 if i == n - 1 else 0.003)
         box(x + (left - right) / 2, -d / 2 + 0.0255, 0.5, dw - left - right, 0.031, h - 0.2, F.laminate, 0.003)
-        if not (blind and i == n - 1):
+        if fitted:
+            if not (blind and i == n - 1):
+                px, py = x + (dw / 2 - 0.05) * (1 if i % 2 else -1), -d / 2 + 0.010
+                bar_pull(px, py, 0.70)
+                cyl(px, py - 0.0008, h - 0.142, 0.0085, 0.004, F.chrome, rot=(pi / 2, 0, 0), n=18)
+                box(px, py - 0.0030, h - 0.142, 0.0014, 0.0005, 0.007, F.rubber, 0)
+        elif not (blind and i == n - 1):
             box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 + 0.005, 0.72, 0.012, 0.02, 0.14, F.alu, 0.003)
     box(0, 0, h - 0.015, w + 0.02, d + 0.02, 0.03, top or F.frame_grey, 0.004)
+    if fitted:
+        box(0, d / 2 - 0.0015, h + 0.049, w + 0.018, 0.019, 0.098, top or F.frame_grey, 0.003)
+
+
+def bar_pull(x, y, z, long=0.13, m=None):
+    """A round steel bar on two posts, standing off a door face at `y`."""
+    m = m or F.alu
+    cyl(x, y - 0.026, z, 0.0055, long + 0.034, m, n=18)
+    for s in (-1, 1):
+        cyl(x, y - 0.012, z + s * long / 2, 0.0042, 0.026, m, rot=(pi / 2, 0, 0), n=14)
+        cyl(x, y - 0.0008, z + s * long / 2, 0.0075, 0.002, m, rot=(pi / 2, 0, 0), n=16)
 
 
 def wall_cabinets(w, d=0.33, h=0.7):
@@ -299,7 +401,7 @@ def wall_cabinets(w, d=0.33, h=0.7):
         if i:
             # The shade in the joint, for a light straight from the front.
             box(x - dw / 2, -d / 2 + 0.0095, -h / 2, 0.0068, 0.002, h - 0.012, F.frame_grey, 0)
-        box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 - 0.01, -h + 0.12, 0.012, 0.02, 0.14, F.alu, 0.003)
+        bar_pull(x + (dw / 2 - 0.05) * (1 if i % 2 else -1), -d / 2 - 0.005, -h + 0.13)
 
 
 def flip_table(w=1.5, d=0.75, h=0.74):

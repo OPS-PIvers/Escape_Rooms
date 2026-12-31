@@ -115,7 +115,7 @@ class Media(Rules):
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
-        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "ceiling-grid", "emergency", "flag")
+        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "emergency", "flag")
 
     def probes(self, name, points):
         # Lids are lit on the outside where they lie and on the inside as
@@ -277,8 +277,6 @@ class Media(Rules):
             return 31
         if name in ("hightop", "puzzle-table"):
             return 84
-        if name == "ceiling-grid":
-            return 22
         if name == "floor":
             return 45
         if name == "corridor":
