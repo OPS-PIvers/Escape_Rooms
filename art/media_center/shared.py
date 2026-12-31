@@ -142,7 +142,7 @@ cork = material("Cork", "a77d55", 0.9, speckle=60)
 bin_blue = material("Bin blue", "2f63b8", 0.4)
 # Light: the LED panels glow; the exit signs glow green.
 led = material("LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
-exit_glow = material("Exit green", "2fd35a", 0.3, emit=("1fd85a", 1.5))
+exit_glow = material("Exit green", "0a7a34", 0.3, emit=("0fae49", 0.75))
 
 atlas = studio.atlas
 # The printed spines (paint.py::spines), the same picture as the atlas but

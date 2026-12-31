@@ -456,7 +456,7 @@ def half_caf(tables, counter, booths, wall):
         for k, (x, y) in enumerate(tables):
             with group((x + (.34 if k else -.32), y + .10, .7401), rot=(0, 0, pi + (.12 if k else -.09))):
                 lunch_tray(k)
-        with group((tables[1][0] - .38, tables[1][1] + .14, .7401), rot=(0, 0, 2.9)):
+        with group((tables[1][0] - .38, tables[1][1] + .11, .7401), rot=(0, 0, 2.98)):
             worksheet("work-3")
         x, y, z = counter
         with group((x, y, z)):

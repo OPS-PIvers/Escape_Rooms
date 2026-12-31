@@ -7,14 +7,15 @@ test that it faces its table or screen. Place with
 nothing in particular (a lounge chair by a window) is placed inside
 ``studio.marking(free=True)``."""
 
-from math import atan2, ceil, cos, pi, sin, sqrt, tan, tau
+from math import atan2, ceil, cos, exp, pi, sin, sqrt, tan, tau
 
 from forms import _orient, loft, rrect, sheet
-from mathutils import Vector
-from studio import ball, bmesh, box, cyl, group, mark, mesh, plane, ring, tube
+from mathutils import Vector, noise
+from studio import ball, bmesh, box, cyl, group, lathe, mark, mesh, plane, ring, tube
 
 from props import art
 from props import finishes as F
+from props import upholstery as U
 
 
 def _print(pos, w, h, pic, rot=(pi / 2, 0, 0)):
@@ -319,12 +320,22 @@ def bar_stool(seat=0.76):
         # The bars across dip under the middle of the seat.
         y = s * 0.108
         tube(_run([(-0.165, y, top - 0.001), (-0.1, y, top - 0.008), (0.1, y, top - 0.008), (0.165, y, top - 0.001)], 3), 0.009, F.silver)
+    # The shell sits on four moulded saddles clipped over the side rails,
+    # each held by a screw from below.
+    for x in (-0.165, 0.165):
+        for y in (-0.095, 0.095):
+            box(x, y, top + 0.004, 0.030, 0.044, 0.026, F.black_plastic, 0.006)
+            cyl(x, y, top - 0.0105, 0.0052, 0.004, F.chrome, n=10)
     # Foot ring, bent through the legs' own corners.
     zr = 0.3
     k = (top - zr) / (top - 0.02)
     x, y = 0.165 * (1 + 0.36 * k), 0.15 * (1 + 0.38 * k)
     R = sqrt(x * x + y * y)
     tube([(R * cos(a * tau / 48), R * sin(a * tau / 48), zr) for a in range(48)], 0.009, F.silver, closed=True)
+    # A bead of weld where each leg crosses it.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            ball(sx * x, sy * y, zr, 0.0135, 0.0135, 0.0105, F.silver, n=10)
 
 
 def nesting_chair(arms=True, *, folding=False):
@@ -333,13 +344,19 @@ def nesting_chair(arms=True, *, folding=False):
     arms with pads."""
     mark("seat")
     seat = 0.47
-    # Padded seat: a cushion lofted through rounded sections, a waterfall
-    # front, on a moulded black pan.
-    secs = []
-    for dz, inset in ((-0.035, 0.012), (-0.03, 0.0), (0.012, 0.0), (0.026, 0.01), (0.032, 0.03), (0.034, 0.06)):
-        secs.append(rrect(0.48 - 2 * inset, 0.45 - 2 * inset, 0.07 - inset * 0.6, 8, seat + dz))
-    loft(secs, F.seat_fabric, name="Seat cushion")
-    loft([rrect(0.44, 0.4, 0.05, 4, seat - 0.06), rrect(0.46, 0.42, 0.06, 4, seat - 0.035)], F.black_plastic, name="Seat pan")
+    # Padded seat: a sewn cover over foam, hollowed where people sit, its
+    # front edge falling away under the knees, on a moulded black pan whose
+    # rim shows below it.
+    ring = U._outline(0.478, 0.448, 0.075, 4)
+    n = len(ring)
+    fall = lambda y: 0.022 * max(0.0, (-y - 0.10) / 0.124) ** 2
+    verts = [(x, y, seat - 0.034) for x, y in ring] + [(x, y, seat + 0.030 - fall(y)) for x, y in ring]
+    faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    skin = U._boxed("Seat cushion", verts, faces, F.seat_fabric, 0.064, 0.017, 0.011, 0.003, 0.0014, 0.075, 1.0,
+                    lambda p: 0.008 * exp(-((abs(p.x) - 0.085) / 0.075) ** 2 - ((p.y - 0.03) / 0.12) ** 2) + fall(p.y))
+    U.cord(skin, [(x, y, seat - 0.026) for x, y in ring], F.seat_fabric, 0.0022, closed=True, every=0.05)
+    loft([rrect(0.40, 0.36, 0.05, 5, seat - 0.066), rrect(0.455, 0.425, 0.066, 5, seat - 0.046), rrect(0.464, 0.434, 0.07, 5, seat - 0.036), rrect(0.46, 0.43, 0.07, 5, seat - 0.030)],
+         F.black_plastic, name="Seat pan")
     # Back: mesh panel curved round the sitter inside a moulded frame.
     by, bz, tilt = 0.25, seat + 0.33, 0.16
     with group((0, by, bz), rot=(-tilt, 0, 0)):
@@ -405,6 +422,9 @@ def poly_chair(colour=None):
             box(0, 0, 0, 0.03, 0.06, 0.028, F.silver, 0.01)
         for y in (-0.212, 0.228):
             caster(s * (0.205 if y < 0 else 0.208), y, 0.03)
+        for y in (-0.115, 0.075):
+            box(s * 0.183, y, top + 0.005, 0.030, 0.044, 0.026, F.black_plastic, 0.006)
+            cyl(s * 0.183, y, top - 0.0095, 0.0052, 0.004, F.chrome, n=10)
     for y in (-0.15, 0.1):
         tube(_run([(-0.18, y, top), (-0.11, y, top - 0.008), (0.11, y, top - 0.008), (0.18, y, top)], 3), 0.009, F.silver)
 
@@ -466,39 +486,17 @@ def _piping(line, th, z0, m, r=0.0034, start=0):
         tube(path, r, m, res=1)
 
 
-def _upholster(name, verts, faces, m, roll):
-    """A stuffed shape from flat panels: every real corner rolled over by
-    `roll`, the panels themselves shaded flat. The faces may wind either way."""
-    bm = bmesh.new()
-    points = [bm.verts.new(v) for v in verts]
-    for f in faces:
-        bm.faces.new([points[i] for i in f])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    corners = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > 0.09]
-    bmesh.ops.bevel(bm, geom=corners, offset=roll, segments=4, affect="EDGES", profile=0.5, clamp_overlap=True)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    bm.normal_update()
-    bm.verts.index_update()
-    normals = []
-    for v in bm.verts:
-        n = Vector((0, 0, 0))
-        for f in v.link_faces:
-            n += f.normal * f.calc_area()
-        normals.append(tuple(n.normalized()))
-    o = mesh(name, [tuple(v.co) for v in bm.verts], [tuple(v.index for v in f.verts) for f in bm.faces], m, True)
-    bm.free()
-    o.data.normals_split_custom_set_from_vertices(normals)
-    return o
-
-
 def wing_chair(m=None):
     """A faceted armchair, seat toward -Y, like the ones along the media
     center's windows: upholstered to a hand above the floor in one cloth,
     sides that taper toward the floor, flat arms, and a leaning back whose
-    corners open out into wings that run down into the arms."""
+    corners open out into wings that run down into the arms. Every panel is
+    stuffed, its edges sewn over a cord, round a loose boxed seat cushion
+    on a separate front rail."""
     mark("seat")
     m = m or F.chair_navy
-    z0, arm, top = 0.05, 0.605, 0.80
+    z0, arm, top = 0.08, 0.605, 0.80
+    welt = dict(r=0.0043, lift=0.30)
 
     def out(z):
         return 0.345 + 0.06 * (z - z0)
@@ -522,66 +520,73 @@ def wing_chair(m=None):
     faces += [(10, 10 + n, 11 + n, 11), (11, 11 + n, 12 + n, 12), (10, 13, 13 + n, 10 + n), (4, 5, 5 + n, 4 + n, 13 + n, 13), (12, 12 + n, 5 + n, 5)]
     # Drawn a little over size, from the photo; this is the real one.
     with group(scale=(0.96, 0.95, 0.985)):
-        _upholster("Armchair shell", verts, faces, m, 0.017)
-        # The seat: a stuffed block between the arms, its front falling to the
-        # floor in one length of cloth over a rolled edge.
-        cy, d = -0.075, 0.53
-        # Points every few centimetres both ways: a window's edge falls
-        # across it, and a coarser mesh drew that as dashes.
-        rings = [_long_ring(0.545 - 2 * i, d - 2 * i, max(0.006, 0.03 - i * 0.4), 6, z, 0, cy + 0.02 * (1 - (z - z0) / 0.36), 18) for i, z in
-                 ((0.012, z0), (0.004, z0 + 0.012), (0.003, 0.13), (0.002, 0.21), (0.001, 0.29), (0.0, 0.34), (0.0, 0.368), (0.004, 0.386),
-                  (0.013, 0.401), (0.027, 0.412), (0.05, 0.4195), (0.073, 0.4238), (0.097, 0.4270), (0.122, 0.4294), (0.147, 0.4311),
-                  (0.172, 0.4323), (0.197, 0.4330), (0.222, 0.4334), (0.245, 0.4335))]
-        loft(rings, m, name="Armchair seat")
-        # The seam under the seat's front, and low black glides.
-        tube([(x, cy - d / 2 + 0.0062, 0.285) for x in (-0.262, 0.262)], 0.0024, m, res=1)
-        for x in (-0.28, 0.28):
-            for y in (-0.28, 0.265):
-                cyl(x, y, z0 / 2 + 0.002, 0.021, z0 + 0.004, F.black_plastic, n=20)
+        skin = U.stuffed("Armchair shell", verts, faces, m, roll=0.023, crown=0.0125, soft=0.06, crease=0.0027, flat=[(0, 0, -1)])
+        lead = lambda *ids: [verts[i] for i in ids]
+        for k in (0, n):
+            # Up the front of the arm, back along it and over the wing.
+            U.cord(skin, lead(k, 1 + k, 2 + k, 3 + k, 4 + k), m, **welt)
+            U.cord(skin, lead(14 + k, 7 + k, 8 + k, 9 + k, 10 + k), m, **welt)
+            U.cord(skin, lead(1 + k, 7 + k), m, **welt)
+            U.cord(skin, lead(4 + k, 5 + k), m, **welt)
+        U.cord(skin, lead(4, 13, 13 + n, 4 + n), m, **welt)
+        U.cord(skin, lead(10, 10 + n), m, **welt)
+        # The front rail under the cushion, set back from its nose, a seam
+        # across it a hand above the floor.
+        w, y0, y1, up = 0.531, -0.328, -0.27, 0.292
+        rail = [(sx * w / 2, y, z) for z in (z0, up) for sx, y in ((-1, y0), (1, y0), (1, y1), (-1, y1))]
+        U.stuffed("Armchair rail", rail, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m,
+                  roll=0.008, crown=0.004, soft=0.04, crease=0.0010, flat=[(0, 0, -1), (0, 0, 1), (0, 1, 0), (1, 0, 0), (-1, 0, 0)], seed=2.0)
+        U.cushion(0, -0.092, up - 0.001, 0.522, 0.540, 0.124, m, roll=0.022, crown=0.031, corner=0.040, crease=0.0034, sat=0.014, welt=0.0042, name="Armchair seat")
+        for x in (-0.285, 0.285):
+            for y in (-0.285, 0.265):
+                _bun(x, y, z0)
+
+
+def _slab(name, x0, x1, y0, y1, z0, z1, m, **look):
+    """A stuffed block between two corners, its underside left flat."""
+    verts = [(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    faces = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    look.setdefault("flat", [(0, 0, -1)])
+    return U.stuffed(name, verts, faces, m, **look)
+
+
+def _bun(x, y, h):
+    """A turned black foot under a stuffed chair, on a felt glide."""
+    lathe(x, y, 0, [(0.0, 0.0), (0.017, 0.0), (0.018, 0.005), (0.0165, 0.006), (0.019, 0.010), (0.0255, h * 0.62), (0.027, h * 0.85), (0.027, h + 0.004)], F.black_plastic, 20)
 
 
 def club_chair(m=None, seat=None):
     """A boxy armchair, seat toward -Y, like the red pair among the media
-    center's window chairs: square upholstered arms and a taller back, all
-    straight down to a hand above the floor, round a grey vinyl seat."""
+    center's window chairs: square stuffed arms and a taller back, all
+    straight down to a hand above the floor, corded round every front, and a
+    loose grey vinyl cushion on a rail of its own."""
     mark("seat")
     m, seat = m or F.chair_red, seat or F.seat_vinyl
-    w, d, z0, arm, back = 0.74, 0.72, 0.055, 0.59, 0.775
+    w, d, z0, arm, back = 0.74, 0.72, 0.082, 0.59, 0.775
+    welt = dict(r=0.0043, lift=0.30)
     ta, tb = 0.105, 0.145
-
-    def slab(x, y, sx, sy, top, roll, name):
-        """One stuffed panel, its top and upright edges rolled over."""
-        ring = lambda inset, z: _long_ring(sx - 2 * inset, sy - 2 * inset, max(0.006, roll - inset), 6, z, x, y, 10)
-        turn = [(roll * (1 - cos(a)), roll * (1 - sin(a))) for a in (0, pi / 10, pi / 5, 3 * pi / 10, 2 * pi / 5, pi / 2)]
-        rings = [ring(0.008, z0), ring(0.0, z0 + 0.01)]
-        rings += [ring(0.0, z0 + 0.01 + (top - roll - z0 - 0.01) * k / 8) for k in range(1, 9)]
-        rings += [ring(i, top - low) for i, low in turn[1:]]
-        deep = min(sx, sy) / 2 - roll - 0.003
-        rings += [ring(roll + deep * t, top + 0.004 * sin(pi / 2 * t)) for t in (0.4, 0.75, 1)]
-        loft(rings, m, name=name)
-
     # The arms stop against the back, which runs the chair's full width.
     front, inner = -d / 2, d / 2 - tb
     for s in (-1, 1):
-        slab(s * (w - ta) / 2, (front + inner) / 2 + 0.002, ta, inner - front + 0.004, arm, 0.024, "Club chair arm")
-        # A welt round the arm's front.
-        x0, x1 = (s * (w - ta) / 2 + k * (ta / 2 - 0.0165) for k in (-1, 1))
-        y = front + 0.0045
-        tube([(x0, y, z0 + 0.012), (x0, y, arm - 0.034), (x0 + 0.010, y, arm - 0.0225), (x1 - 0.010, y, arm - 0.0225), (x1, y, arm - 0.034), (x1, y, z0 + 0.012)],
-             0.0026, m, res=1)
-    slab(0, d / 2 - tb / 2, w, tb, back, 0.042, "Club chair back")
-    # Under the seat: a dark deck, set back so it stays in shadow.
-    box(0, (front + inner) / 2 + 0.03, 0.2, w - 2 * ta - 0.01, inner - front - 0.07, 0.17, F.black_plastic, 0)
-    sw, sd = w - 2 * ta + 0.004, inner - front + 0.012
-    cy = front + sd / 2 - 0.006
-    ring = lambda i, z: _long_ring(sw - 2 * i, sd - 2 * i, max(0.006, 0.026 - i * 0.5), 6, z, 0, cy, 16)
-    loft([ring(i, z) for i, z in ((0.02, 0.282), (0.006, 0.286), (0.0, 0.297), (0.0, 0.34), (0.0, 0.385), (0.0, 0.412), (0.004, 0.427), (0.013, 0.438),
-                                  (0.027, 0.445), (0.05, 0.449), (0.075, 0.4517), (0.1, 0.4537), (0.13, 0.4553), (0.16, 0.4563), (0.19, 0.4568), (0.22, 0.457), (0.245, 0.457))],
-         seat, name="Club chair seat")
-    tube(_long_ring(sw - 0.0008, sd - 0.0008, 0.026, 6, 0.4135, 0, cy), 0.0024, seat, closed=True, res=1)
+        x0, x1 = sorted((s * w / 2, s * (w / 2 - ta)))
+        skin = _slab("Club chair arm", x0, x1, front, inner + 0.004, z0, arm, m, roll=0.026, crown=0.011, soft=0.05, crease=0.0022, seed=3.0 * s,
+                     flat=[(0, 0, -1), (0, 1, 0)])
+        # A cord round the arm's front panel and back along its two shoulders.
+        U.cord(skin, [(x0, front, z0), (x0, front, arm), (x1, front, arm), (x1, front, z0)], m, **welt)
+        for x in (x0, x1):
+            U.cord(skin, [(x, front, arm), (x, inner, arm)], m, **welt)
+    skin = _slab("Club chair back", -w / 2, w / 2, inner, d / 2, z0, back, m, roll=0.038, crown=0.017, soft=0.075, crease=0.0028)
+    for y in (inner, d / 2):
+        U.cord(skin, [(-w / 2, y, z0 if y > inner else arm - 0.02), (-w / 2, y, back), (w / 2, y, back), (w / 2, y, z0 if y > inner else arm - 0.02)], m, **welt)
+    # The rail under the cushion's nose, and a dark deck behind it.
+    sw = w - 2 * ta
+    _slab("Club chair rail", -sw / 2 + 0.001, sw / 2 - 0.001, front + 0.020, front + 0.075, z0 + 0.012, 0.287, m, roll=0.008, crown=0.004, soft=0.04,
+          flat=[(0, 0, -1), (0, 0, 1), (0, 1, 0), (1, 0, 0), (-1, 0, 0)])
+    sd = inner - front + 0.012
+    U.cushion(0, front + sd / 2 - 0.006, 0.286, sw - 0.014, sd + 0.012, 0.150, seat, roll=0.022, crown=0.030, corner=0.036, crease=0.0034, sat=0.013, welt=0.0042, name="Club chair seat")
     for x in (-w / 2 + 0.06, w / 2 - 0.06):
-        for y in (front + 0.06, d / 2 - 0.06):
-            cyl(x, y, z0 / 2 + 0.002, 0.02, z0 + 0.004, F.black_plastic, n=20)
+        for y in (front + 0.055, d / 2 - 0.06):
+            _bun(x, y, z0)
 
 
 def lounge_chair(m=None, cushion=None):
@@ -730,22 +735,41 @@ def high_back_chair():
         line.append((flip * x, y, 0.46 + (top - 0.46) * rise ** 0.86))
     _sweep([p[:2] for p in line], [p[2] for p in line], th, rail - 0.02, F.sofa_blue, "Chair wrap")
     _piping(line, th, rail - 0.02, F.sofa_blue)
-    # The back's middle seam.
-    tube([(0, y1 - th / 2 - 0.0005, 0.86), (0, y1 - th / 2 - 0.0005, top - 0.03)], 0.0022, F.sofa_blue)
-    # The armchair inside: arms standing proud of the wings, a loose back
-    # cushion, a boxed seat.
-    pad = lambda x, y, z, a, b, c, m, r, name: loft(
-        [rrect(a - 2 * q, b - 2 * q, max(0.004, r - q), 5, z - c / 2 + dz, x, y) for dz, q in
-         ((0, r * 0.55), (r * 0.3, r * 0.16), (r * 0.8, 0), (c - r * 0.8, 0), (c - r * 0.3, r * 0.16), (c, r * 0.55), (c + 0.002, r))],
-        m, name=name)
+    # The wrap is lined with stuffed panels, so that it reads as thick as it
+    # is: two across the back, sewn together up the middle, and one inside
+    # each wing, all set in from its edge.
+    face, foot = y1 - th / 2 + 0.002, 0.60
+    for s in (-1, 1):
+        x0, x1 = sorted((s * 0.002, s * (hw - th / 2 - 0.016)))
+        _slab("Chair lining", x0, x1, face - 0.020, face, foot, top - 0.045, F.sofa_blue, roll=0.008, crown=0.011, soft=0.05, crease=0.0016, seed=1.7 * s, flat=[(0, 0, -1), (0, 1, 0)])
+        ends = [(u, 0.46 + (top - 0.46) * (u / side) ** 0.86 - 0.052) for u in (0.115, 0.20, 0.30, 0.42, side - 0.012)]
+        shape = [(y1 - reach + u, z) for u, z in ends] + [(y1 - reach + side - 0.012, foot - 0.02), (y1 - reach + 0.115, foot - 0.02)]
+        a, b = s * (hw - th / 2 + 0.002), s * (hw - th / 2 - 0.016)
+        k = len(shape)
+        U.stuffed("Chair wing lining", [(x, y, z) for x in (a, b) for y, z in shape],
+                  [tuple(range(k)), tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], F.sofa_blue,
+                  roll=0.007, crown=0.009, soft=0.05, crease=0.0016, seed=2.9 * s, flat=[(s, 0, 0), (0, 0, -1)])
+    # The armchair inside: stuffed arms standing proud of the wings, a loose
+    # back cushion, a boxed seat.
     inner = w / 2 - th - 0.004
     for s in (-1, 1):
+        x0, x1 = sorted((s * inner, s * (inner - 0.11)))
+        y0, y1 = -0.055 - 0.325, -0.055 + 0.325
+        # The wing's own side of the arm is hidden against it.
+        skin = _slab("Chair arm", x0, x1, y0, y1, rail, 0.62, F.chair_lines, roll=0.017, crown=0.007, crease=0.0014, seed=2.0 * s,
+                     flat=[(0, 0, -1), (0, 1, 0), (s, 0, 0)])
         # The second arm's cloth is cut from further along the roll.
-        _lay_cloth(pad(s * (inner - 0.055), -0.055, (rail + 0.62) / 2, 0.11, 0.65, 0.62 - rail, F.chair_lines, 0.022, "Chair arm"),
-                   x=0.5 + 0.05 * s)
-    with group((0, d / 2 - 0.135, 0.625), rot=(-0.13, 0, 0)):
-        _lay_cloth(pad(0, 0, 0, 2 * inner - 0.232, 0.13, 0.42, F.chair_lines, 0.04, "Back cushion"), z=0.5)
-    _seat_block(0, -0.075, 0.3075, 2 * inner - 0.224, 0.62, 0.135, F.seat_taupe)
+        _lay_cloth(skin.o, x=0.5 + 0.05 * s)
+        U.cord(skin, [(x0, y0, rail), (x0, y0, 0.62), (x1, y0, 0.62), (x1, y0, rail)], F.seat_taupe, 0.0024)
+        U.cord(skin, [(x0 if s > 0 else x1, y0, 0.62), (x0 if s > 0 else x1, y1 - 0.02, 0.62)], F.seat_taupe, 0.0024)
+    with group((0, d / 2 - 0.172, 0.625), rot=(-0.13, 0, 0)), group((0, 0.062, 0), rot=(pi / 2, 0, 0)):
+        # Lying on its back: its height is the cushion's depth. Its top just
+        # rests on the lining: sunk into it, it would leave a black stain on
+        # the cloth above.
+        skin = U.cushion(0, 0, 0, 2 * inner - 0.232, 0.42, 0.118, F.chair_lines, roll=0.018, crown=0.022, corner=0.035, crease=0.0024, sides=0.006, welt=0, name="Back cushion")
+        _lay_cloth(skin.o)
+        U.cord(skin, [(x, y, 0.118) for x, y in U._outline(2 * inner - 0.232, 0.42, 0.035)], F.seat_taupe, 0.0024, closed=True, every=0.05)
+    U.cushion(0, -0.075, 0.3075, 2 * inner - 0.232, 0.62, 0.130, F.seat_taupe, roll=0.017, crown=0.018, crease=0.0022, sat=0.007, name="Seat cushion")
     box(0, -0.05, rail + 0.045, 2 * inner - 0.222, 0.63, 0.09, F.seat_taupe, 0.006)
     # The padded base under seat and arms, and the legs.
     box(0, -0.0225, rail - 0.018, w - 0.108, d - 0.065, 0.036, F.seat_taupe, 0.009)
@@ -850,17 +874,6 @@ def _long_ring(w, d, r, corner, z, x, y, many=8):
     return [tuple(p) for p in out]
 
 
-def _seat_block(x, y, z, w, d, h, m, roll=0.03):
-    """A boxed seat cushion standing on z, a little crowned."""
-    ring = lambda inset, up: _long_ring(w - 2 * inset, d - 2 * inset, max(0.004, roll - inset), 5, z + up, x, y)
-    turn = [(roll * (1 - sin(a)), roll * (1 - cos(a))) for a in (0, pi / 8, pi / 4, 3 * pi / 8, pi / 2)]
-    rings = [ring(i, up) for i, up in turn] + [ring(0, h * k / 3) for k in (1, 2)]
-    rings += [ring(i, h - up) for i, up in reversed(turn)]
-    deep = min(w, d) / 2 - roll - 0.004
-    rings += [ring(roll + deep * t, h + 0.012 * sin(pi / 2 * t)) for t in (0.12, 0.28, 0.46, 0.66, 0.85, 1)]
-    loft(rings, m, name="Seat cushion")
-
-
 def booth_bench(length=1.8, d=0.6):
     """A low-backed bench sofa like the ones round the long tables by the
     windows, seat toward -Y: a slim back in the red and white triangle
@@ -875,25 +888,28 @@ def booth_bench(length=1.8, d=0.6):
             x, y = sx * (length / 2 - 0.055), (d / 2 - thick / 2 if sy > 0 else -d / 2 + 0.06)
             loft([rrect(2 * r, 2 * r, r * 0.3, 3, z, x, y) for z, r in ((0.006, 0.015), (foot + 0.004, 0.027))], F.silver, name="Bench leg")
             cyl(x, y, 0.004, 0.012, 0.008, F.black_plastic, n=12)
-    # The seat: a block of foam in vinyl, soft along its edges, a little
-    # crowned, sewn once round below the roll.
+    # The seat: a stuffed apron with a seam at its middle, and one long boxed
+    # cushion on it that people have sat hollows into.
     sw, sd = length - 0.016, d - thick + 0.01
     sy = -d / 2 + sd / 2
-    rings = [rrect(sw - 2 * min(i, sd * 0.4), sd - 2 * min(i, sd * 0.4), max(0.006, 0.03 - i * 0.5), 6, z, 0, sy) for i, z in
-             ((0.014, foot), (0.004, foot + 0.005), (0.0, foot + 0.018), (0.0, 0.30), (0.0, 0.438), (0.003, 0.451), (0.011, 0.462),
-              (0.025, 0.469), (0.055, 0.474), (0.11, 0.477), (0.19, 0.478))]
-    loft(rings, F.seat_vinyl, name="Bench seat")
-    tube(rrect(sw - 0.0008, sd - 0.0008, 0.03, 6, 0.4375, 0, sy), 0.0022, F.seat_vinyl, closed=True, res=1)
+    nose = -d / 2 + 0.009
+    skin = _slab("Bench apron", -sw / 2 + 0.004, sw / 2 - 0.004, nose, sy + sd / 2, foot, 0.336, F.seat_vinyl, roll=0.010, crown=0.005, soft=0.045,
+                 crease=0.0014, flat=[(0, 0, -1), (0, 0, 1), (0, 1, 0)], seams=[((0, 0, 0), (1, 0, 0))] if length > 1.2 else ())
+    U.cord(skin, [(-sw / 2 + 0.004, nose, foot), (sw / 2 - 0.004, nose, foot)], F.seat_vinyl)
+    U.cushion(0, sy, 0.335, sw, sd, 0.131, F.seat_vinyl, every=0.08, roll=0.016, crown=0.017, corner=0.03, crease=0.0024, sat=0.009, name="Bench seat")
     # The back: a slim padded slab, rounded over its top and round both
     # ends, dressed on every side (the rear is seen from the far side).
-    _wrapped(0, d / 2 - thick / 2, foot, 0.91, length, thick, F.fabric_red, uv, 0.045, 0.045)
+    _wrapped(0, d / 2 - thick / 2, foot, 0.91, length, thick, F.fabric_red, uv, 0.045, 0.045, crown=0.011)
 
 
-def _wrapped(x, y, z0, z1, w, d, m, pic, corner, roll):
+def _wrapped(x, y, z0, z1, w, d, m, pic, corner, roll, crown=0.0):
     """An upholstered block with one length of patterned cloth drawn round
     it: round its upright corners (radius `corner`) and over the rolled top
     edge (`roll`) to a welt, where the top's own piece begins. The pattern
-    runs on unbroken at its real scale."""
+    runs on unbroken at its real scale. `crown` is how far the foam pushes
+    the long faces out in their middles, never past `d`: two backs may stand
+    against each other."""
+    d -= 2 * (crown + 0.002) if crown else 0
     size = _whole_squares(2 * (w + d) - (8 - tau) * corner, z1 - z0)[0]
     mat, (u0, v0, u1, v1) = pic or (m, (0, 0, 1, 1))
     # Round the plan from the middle of the back: arc length, point, normal.
@@ -927,6 +943,29 @@ def _wrapped(x, y, z0, z1, w, d, m, pic, corner, roll):
     cuts = lambda marks, step, end: sorted({round(v, 5) for v in [*marks, *(k * step for k in range(int(end / step) + 1))] if v <= end + 1e-6})
     us = cuts(around, size_u, total)
     vs = cuts([0.0, z1 - z0 - roll, *(z1 - z0 - roll + pi / 2 * roll * k / 6 for k in range(1, 7))], size_v, height)
+    if crown:
+        # Enough points for the bulge, and for its light.
+        fill = lambda line: sorted({round(a + (b - a) * k / n, 5) for a, b in zip(line, line[1:]) for n in (max(1, round((b - a) / 0.075)),) for k in range(n + 1)})
+        us, vs = fill(us), fill(vs)
+    ease = lambda gap, soft: 1 - exp(-max(0.0, gap) / soft)
+
+    def bulge(px, py, v):
+        """How far the cloth stands out from its frame here."""
+        if not crown:
+            return 0.0
+        inside = min(w / 2 - corner * 0.7 - abs(px), v, z1 - z0 - roll * 0.6 - v)
+        slack = noise.noise(Vector((px * 7, py * 7, v * 7 + 3.0))) + 0.5 * noise.noise(Vector((px * 17, py * 17, v * 17)))
+        return crown * ease(inside, 0.07) + 0.0018 * slack * ease(inside, 0.03)
+
+    def lie(s, v):
+        """Where the cloth lies at `s` round the plan and `v` up it."""
+        (px, py), (nx, ny) = at(s % total)
+        turn = max(0.0, v - (z1 - z0 - roll)) / roll
+        inset, rise = roll * (1 - cos(turn)), roll * sin(turn)
+        z = z0 + v if turn == 0 else z1 - roll + rise
+        out = bulge(px, py, v) if abs(ny) > 0.999 else 0.0
+        return Vector((x + px - nx * inset + nx * out, y + py - ny * inset + ny * out, z)), Vector((nx * cos(turn), ny * cos(turn), sin(turn)))
+
     verts, normals, uvs, faces = [], [], [], []
     for a, b in zip(us, us[1:]):
         for lo, hi in zip(vs, vs[1:]):
@@ -935,12 +974,14 @@ def _wrapped(x, y, z0, z1, w, d, m, pic, corner, roll):
             tu, tv = int((a + b) / 2 / size_u), int((lo + hi) / 2 / size_v)
             k = len(verts)
             for s, v in ((a, lo), (b, lo), (b, hi), (a, hi)):
-                (px, py), (nx, ny) = at(min(s, total - 1e-6))
-                turn = max(0.0, v - (z1 - z0 - roll)) / roll
-                inset, rise = roll * (1 - cos(turn)), roll * sin(turn)
-                z = z0 + v if turn == 0 else z1 - roll + rise
-                verts.append((x + px - nx * inset, y + py - ny * inset, z))
-                normals.append((nx * cos(turn), ny * cos(turn), sin(turn)))
+                p, n = lie(min(s, total - 1e-6), v)
+                if crown and v < z1 - z0 - roll:
+                    e = 0.004
+                    on = lie(s + e, v)[0] - lie(s - e, v)[0]
+                    up = lie(s, v + e)[0] - lie(s, max(0.0, v - e))[0]
+                    n = up.cross(on).normalized() * (1 if up.cross(on).dot(n) > 0 else -1)
+                verts.append(tuple(p))
+                normals.append(tuple(n))
                 uvs.append((u0 + (u1 - u0) * (s / size_u - tu), v0 + (v1 - v0) * (v / size_v - tv)))
             faces.append((k, k + 1, k + 2, k + 3))
     o = mesh("Wrapped cloth", verts, faces, mat, True, uv=uvs)
@@ -958,64 +999,31 @@ def _wrapped(x, y, z0, z1, w, d, m, pic, corner, roll):
 
 def _sofa_back(length, d, top, seat, lattice):
     """One run of a sectional's back along x, its flat outside at y = d/2.
-    The front leans: 15 cm deep at the seat, 9 at the top. The pattern is
-    printed on the front, the top and the outside."""
+    The front leans: 17 cm deep at the seat, 10 at the top, and is stuffed
+    under its cloth. The pattern runs over the front, the top, the outside
+    and the ends."""
     y1, foot, crown, low = d / 2, 0.17, 0.10, 0.196
     lean = atan2(foot - crown, top - seat)
-
-    def ring(x, inset):
-        # The wedge's outline, its two top edges rolled.
-        r = 0.022
-        out = [(y1 - inset, low + inset), (y1 - inset, top - r)]
-        for k in range(1, 6):
-            a = pi / 2 * k / 6
-            out.append((y1 - inset - r * (1 - cos(a)), top - inset - r * (1 - sin(a))))
-        front = y1 - crown
-        out.append((y1 - r - inset, top - inset))
-        out.append((front + r + inset, top - inset))
-        for k in range(1, 6):
-            a = pi / 2 * k / 6
-            out.append((front + inset + r * (1 - sin(a)), top - inset - r * (1 - cos(a))))
-        out.append((front - r * tan(lean) + inset, top - r))
-        out.append((y1 - foot + inset, seat - 0.03))
-        out.append((y1 - foot + inset, low + inset))
-        return [(x, y, z) for y, z in out]
-
-    e = 0.006
-    loft([ring(-length / 2, e), ring(-length / 2 + e, 0), ring(length / 2 - e, 0), ring(length / 2, e)],
-         F.sofa_back, smooth=False, name="Sofa back")
-    w = length - 0.026
-    tall = (top - seat - 0.03) / cos(lean)
-    mid = (top + seat - 0.022) / 2
-    # The front face's centre, on the leaning plane.
-    y = y1 - foot + (mid - seat) * tan(lean)
-    _swatch((0, y - 0.0016, mid), w, tall, lattice, LATTICE, rot=(pi / 2 - lean, 0, 0))
-    _swatch((0, y1 + 0.0015, (top + low) / 2 - 0.005), w, top - low - 0.05, lattice, LATTICE, rot=(pi / 2, 0, pi))
-    _swatch((0, y1 - crown / 2, top + 0.0015), w, crown - 0.046, lattice, LATTICE, rot=(0, 0, 0))
-    # The ends, cut to the wedge: narrower than one repeat, so each band
-    # of height is a single quad.
-    if lattice:
-        mat, (u0, v0, u1, v1) = lattice
-        lw, lh = LATTICE
-
-        def front(z):
-            return y1 - crown - (foot - crown) * min(1, (top - z) / (top - seat)) + 0.008
-
-        for s in (-1, 1):
-            verts, faces, uvs = [], [], []
-            # Cut where the print starts again and where the front starts to
-            # lean, the print running on across that second one.
-            foot_z, head_z = low + 0.012, top - 0.024
-            rows = [foot_z + k * lh for k in range(ceil((head_z - foot_z) / lh))]
-            cuts = sorted({*rows, seat, head_z})
-            for z0, z1 in zip(cuts, cuts[1:]):
-                row = max(z for z in rows if z <= z0 + 1e-6)
-                k = len(verts)
-                corners = [(front(z0), z0), (y1 - 0.008, z0), (y1 - 0.008, z1), (front(z1), z1)]
-                verts += [(s * (length / 2 + 0.0012), y, z) for y, z in corners]
-                uvs += [(u0 + (u1 - u0) * (y1 - y) / lw, v0 + (v1 - v0) * (z - row) / lh) for y, z in corners]
-                faces.append((k, k + 1, k + 2, k + 3) if s > 0 else (k + 3, k + 2, k + 1, k))
-            mesh("Print", verts, faces, mat, uv=uvs)
+    # The wedge, end on, from the bottom of its outside round to its front.
+    wedge = [(y1, low), (y1, top), (y1 - crown, top), (y1 - foot, seat - 0.03), (y1 - foot, low)]
+    n = len(wedge)
+    verts = [(s * length / 2, y, z) for s in (-1, 1) for y, z in wedge]
+    faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    # The cloth runs up the front and on over the top without a break.
+    rise = (0, sin(lean), cos(lean))
+    tall = (top - seat + 0.03) / cos(lean)
+    end = length / 2
+    panels = [((0, -cos(lean), sin(lean)), (1, 0, 0), rise, (-end, y1 - foot, seat - 0.03)),
+              ((0, 0, 1), (1, 0, 0), (0, 1, 0), (-end, y1 - crown - tall, top)),
+              ((0, 1, 0), (-1, 0, 0), (0, 0, 1), (end, y1, low)),
+              ((1, 0, 0), (0, 1, 0), (0, 0, 1), (end, y1 - foot, low)),
+              ((-1, 0, 0), (0, -1, 0), (0, 0, 1), (-end, y1, low))]
+    # Its outside stands hard against the shelves behind.
+    skin = U.stuffed("Sofa back", verts, faces, F.sofa_back, taut=[(1, 0, 0), (-1, 0, 0)], roll=0.014, crown=0.014, soft=0.085, crease=0.0018, seed=length, every=0.09,
+                     flat=[(0, 1, 0), (0, 0, -1)], cloth=(lattice, LATTICE, panels))
+    # Corded along the top of its front, and down both ends of it.
+    lead = [(-length / 2, y1 - foot, low), (-length / 2, y1 - foot, seat - 0.03), (-length / 2, y1 - crown, top)]
+    U.cord(skin, lead + [(-x, y, z) for x, y, z in reversed(lead)], F.sofa_back, 0.0036)
 
 
 def sectional(a=2.2, b=1.6):
@@ -1044,12 +1052,10 @@ def sectional(a=2.2, b=1.6):
     for bx0, by0, bx1, by1 in blocks:
         w, h = bx1 - bx0 - 0.003, by1 - by0 - 0.003
         cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
-        # A softly domed cushion on a straight-sided base.
-        loft([rrect(w - 2 * i, h - 2 * i, 0.022, 5, z, cx, cy) for i, z in
-              ((0.004, seat - 0.205), (0, seat - 0.2), (0, seat - 0.022), (0.003, seat - 0.010), (0.010, seat - 0.002), (0.02, seat + 0.001),
-               (0.035, seat + 0.0035), (0.06, seat + 0.006), (0.10, seat + 0.0083), (0.15, seat + 0.0099), (0.20, seat + 0.0107), (0.25, seat + 0.011))],
-             F.sofa_vinyl, name="Sofa seat")
-        tube(rrect(w - 0.002, h - 0.002, 0.022, 5, seat - 0.03, cx, cy), 0.0024, F.sofa_vinyl, closed=True, res=1)
+        # A boxed cushion on a stuffed base set a little back from its nose.
+        _slab("Sofa base", bx0 + 0.007, bx1 - 0.007, by0 + 0.007, by1 - 0.007, seat - 0.205, seat - 0.128, F.sofa_vinyl, roll=0.009, crown=0.003, soft=0.03,
+              flat=[(0, 0, -1), (0, 0, 1)], every=0.12, seed=bx0)
+        U.cushion(cx, cy, seat - 0.129, w, h, 0.126, F.sofa_vinyl, every=0.075, roll=0.016, crown=0.019, corner=0.024, crease=0.0015, sat=0.007, name="Sofa seat", rows=(0.035, 0.085))
     # A recessed frame, and a foot under every joint.
     box(0, 0, 0.215, a - 0.065, d - 0.065, 0.03, F.poly_navy, 0.006)
     box(rx, -b / 2, 0.215, d - 0.065, b - d - 0.02, 0.03, F.poly_navy, 0.006)
@@ -1067,14 +1073,33 @@ def task_chair():
         tube([(0, 0, 0.09), (0.3 * cos(a), 0.3 * sin(a), 0.07)], 0.018, F.black_plastic)
         cyl(0.3 * cos(a), 0.3 * sin(a), 0.03, 0.025, 0.04, F.rubber, rot=(pi / 2, 0, a))
     cyl(0, 0, 0.27, 0.028, 0.36, F.chrome)
-    box(0, 0, 0.47, 0.5, 0.48, 0.07, F.seat_fabric, 0.025)
+    # The gas lift's sleeve, the tilt mechanism and its lever.
+    cyl(0, 0, 0.16, 0.034, 0.15, F.black_plastic, n=24)
+    box(0, 0.01, 0.412, 0.19, 0.24, 0.042, F.black_plastic, 0.012)
+    tube([(0.09, -0.03, 0.405), (0.20, -0.04, 0.402), (0.245, -0.045, 0.398)], 0.006, F.black_plastic)
+    box(0.262, -0.047, 0.398, 0.05, 0.026, 0.011, F.black_plastic, 0.004)
+    # A sewn seat with a waterfall front on its moulded pan.
+    ring = U._outline(0.50, 0.48, 0.085, 4)
+    n = len(ring)
+    fall = lambda y: 0.026 * max(0.0, (-y - 0.10) / 0.14) ** 2
+    verts = [(x, y, 0.442) for x, y in ring] + [(x, y, 0.506 - fall(y)) for x, y in ring]
+    faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    skin = U._boxed("Seat cushion", verts, faces, F.seat_fabric, 0.064, 0.022, 0.014, 0.004, 0.0016, 0.05, 1.0,
+                    lambda p: 0.009 * exp(-((abs(p.x) - 0.09) / 0.08) ** 2 - ((p.y - 0.03) / 0.13) ** 2) + fall(p.y))
+    U.cord(skin, [(x, y, 0.452) for x, y in ring], F.seat_fabric, 0.0024, closed=True)
+    loft([rrect(0.42, 0.40, 0.06, 6, 0.426), rrect(0.475, 0.455, 0.075, 6, 0.436), rrect(0.482, 0.462, 0.08, 6, 0.447)], F.black_plastic, name="Seat pan")
+    # The back: mesh drawn over a bent frame that wraps the sitter.
     with group((0, 0.27, 0.8), rot=(-0.16, 0, 0)):
-        box(0, 0, 0, 0.47, 0.014, 0.52, F.mesh_black, 0.02)
-        for s in (-1, 1):
-            box(s * 0.24, 0, 0, 0.03, 0.035, 0.56, F.black_plastic, 0.01)
-        box(0, 0, 0.27, 0.5, 0.035, 0.035, F.black_plastic, 0.012)
-        # The bottom rail, and the lumbar bar the spine bolts to.
-        box(0, 0, -0.268, 0.5, 0.035, 0.035, F.black_plastic, 0.012)
+        def back(u, z):
+            narrow = 1 - 0.10 * max(0.0, z / 0.26) ** 2 - 0.05 * max(0.0, -z / 0.26) ** 2
+            return u * 0.235 * narrow, -0.045 * u * u + 0.016 * (z / 0.26) ** 2 - 0.018 * exp(-((z + 0.10) / 0.10) ** 2), z
+
+        grid = [[back(-1 + j / 7, -0.26 + i * 0.52 / 10) for j in range(15)] for i in range(11)]
+        sheet(grid, 0.004, F.mesh_black, name="Mesh back")
+        across, up = [-0.94 + 1.88 * j / 18 for j in range(19)], [-0.235 + i * 0.047 for i in range(11)]
+        frame = [back(u, -0.26) for u in across] + [back(1, z) for z in up] + [back(-u, 0.26) for u in across] + [back(-1, -z) for z in up]
+        tube([(x, y + 0.004, z) for x, y, z in frame], 0.0135, F.black_plastic, closed=True)
+        # The lumbar bar the spine bolts to.
         box(0, 0.017, -0.04, 0.45, 0.02, 0.07, F.black_plastic, 0.008)
         box(0, 0.032, -0.04, 0.11, 0.02, 0.12, F.black_plastic, 0.008)
     # One moulded spine from under the seat up to the lumbar bar.
@@ -1084,7 +1109,8 @@ def task_chair():
     for s in (-1, 1):
         # A loop arm with its pad sitting on top.
         tube(_bent([(s * 0.25, 0.14, 0.48), (s * 0.27, 0.12, 0.655), (s * 0.27, -0.13, 0.655), (s * 0.25, -0.15, 0.48)], 0.06, 8), 0.014, F.black_plastic)
-        box(s * 0.27, -0.005, 0.677, 0.065, 0.23, 0.026, F.black_plastic, 0.011)
+        loft([rrect(0.074 - 2 * q, 0.245 - 2 * q, 0.034 - q, 6, z, s * 0.27, -0.005) for z, q in ((0.664, 0.006), (0.669, 0.001), (0.676, 0), (0.684, 0.001), (0.690, 0.005), (0.6925, 0.012))],
+             F.black_plastic, name="Arm pad")
 
 
 def school_chair(seat=0.45, wood="honey"):

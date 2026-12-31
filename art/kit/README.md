@@ -113,7 +113,7 @@ Two switches in the modelling code cut an export's size. A room's `stage.py` set
 
 ## Shared props and layout checks
 
-`art/kit/props/` is the shared prop library every room builds from: `books`, `shelving`, `seating`, `tables`, `electronics`, `decor`, `doors` and `finishes` (materials, made on first use so a room only pays for what it uses). Pictures a room paints itself (book spines, fabric prints, posters) are registered with `props/art.py`. Reuse or upgrade a piece here before modelling one in a room folder.
+`art/kit/props/` is the shared prop library every room builds from: `books`, `shelving`, `seating`, `tables`, `electronics`, `decor`, `doors` and `finishes` (materials, made on first use so a room only pays for what it uses). Pictures a room paints itself (book spines, fabric prints, posters) are registered with `props/art.py`. Soft furniture is built with `upholstery` (stuffed covers, cushions and sewn cords). Reuse or upgrade a piece here before modelling one in a room folder.
 
 Each piece calls `studio.mark()` to say what it is: `seat`, `table`, `screen`, `door`, `furniture`. `art/kit/layout_check.py --room art/<room> [--map plan.png]` reads those marks and fails on overlaps, things through walls, floors or ceilings, seats that don't face a table or screen, book displays (`display`) whose fronts don't open onto clear floor, doors that don't fit or swing wrong, and walkways under 0.9 m. Rooms on several levels list them, and the stairs, ladders and hatches between them, as `levels` and `links` (see the script's docstring and `art/last_lesson/stage.py`). Configure it with `LAYOUT` in the room's `stage.py` (see `art/media_center/stage.py`).
 

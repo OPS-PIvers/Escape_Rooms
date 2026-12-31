@@ -380,12 +380,28 @@ def ream_shelf(w=0.9, h=1.1, d=0.42, wood="maple"):
                     text("COPY PAPER", -0.055, -0.001, 0.005, 0.0145, F.black_plastic, "Sans-Bold")
                     box(-0.055, -0.0008, -0.0095, 0.105, 0.0006, 0.0025, F.panel_grey, 0)
                     box(0.06, -0.0002, 0.004, 0.055, 0.0008, 0.018, F.panel_grey, 0)
-    box(0.1, 0.0, h + 0.07, 0.5, 0.3, 0.14, F.cardboard, 0.004)
+    # The box stops short of its lid: two tops in one plane fight.
+    box(0.1, 0.0, h + 0.065, 0.5, 0.3, 0.13, F.cardboard, 0.004)
     text("TONER", 0.02, -0.1512, h + 0.035, 0.026, F.black_plastic, "Sans-Bold")
     # Its telescoping lid's lip and the hand holes in each end.
     box(0.1, 0.0, h + 0.112, 0.506, 0.306, 0.056, F.cardboard, 0.003)
+    # The lid's flaps meet along its middle under a strip of packing tape,
+    # and its ends are folded in at the corners.
+    top = h + 0.140
+    box(0.1, 0.0, top + 0.0002, 0.500, 0.0012, 0.0006, F.black_plastic, 0)
+    box(0.1, 0.004, top + 0.0007, 0.508, 0.048, 0.0005, F.packing_tape, 0)
     for sx in (-1, 1):
-        box(0.1 + sx * 0.2515, 0.0, h + 0.09, 0.002, 0.09, 0.028, F.black_plastic, 0.004)
+        box(0.1 + sx * 0.2536, 0.004, top - 0.022, 0.0005, 0.048, 0.044, F.packing_tape, 0)
+        for y in (-0.121, 0.121):
+            box(0.1 + sx * 0.2533, y, h + 0.112, 0.0008, 0.0014, 0.052, F.black_plastic, 0)
+        box(0.1 + sx * 0.2515, 0.0, h + 0.09 - 0.022, 0.002, 0.09, 0.024, F.black_plastic, 0.004)
+    # A shipping label, and which way up.
+    with group((0.262, -0.0975, top + 0.0006), rot=(0, 0, 0.03)):
+        box(0, 0, 0, 0.115, 0.074, 0.0005, F.copy_paper, 0)
+        for k, long in enumerate((0.062, 0.084, 0.05, 0.072)):
+            box(-0.047 + long / 2, 0.026 - k * 0.0105, 0.0004, long, 0.0032, 0.0003, F.grey_plastic, 0)
+        for k in range(16):
+            box(-0.045 + k * 0.0056, -0.025, 0.0004, 0.0012 + 0.0016 * ((k * 7) % 3 == 0), 0.014, 0.0003, F.black_plastic, 0)
 
 
 def card_catalogue(labels, wood, ink, rows=4, prefix="drawer-"):

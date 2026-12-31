@@ -171,7 +171,21 @@ def trash_can(r=0.2, h=0.62):
     for s in (-1, 1):
         with group((s * r * 0.985, 0, h * 0.87)):
             loft([rrect(0.026 - 0.006 * k, 0.12 - 0.012 * k, 0.012 - 0.002 * k, 5, z) for k, z in ((1, -0.013), (0, -0.008), (0, 0.008), (1, 0.013))], F.bin_black, name="Bin grip")
-    lathe(0, 0, h - 0.03, [(r * 1.0, 0), (r * 1.075, 0.02), (r * 1.08, 0.055), (r * 0.98, 0.06)], F.bin_liner, 40)
+    # The liner, gathered over the rim: its folds deepen toward a hem that
+    # never hangs level, and it goes slack again down inside.
+    rnd = Random(int(r * 1000))
+    waves = [(n, rnd.uniform(0, tau), rnd.uniform(0.5, 1.0)) for n in (5, 9, 14, 23, 31)]
+
+    def fold(a, k=0.0):
+        return sum(g * sin(n * a + p + k * n * 0.3) for n, p, g in waves) / 5
+
+    def hem(way, z, deep, drop=0.0):
+        return [((r * way + deep * fold(a, z * 9)) * cos(a), (r * way + deep * fold(a, z * 9)) * sin(a), z - drop * (0.5 + 0.5 * fold(a * 1.0, 2.0)))
+                for a in (tau * k / 144 for k in range(144))]
+
+    loft([hem(1.105, h - 0.070, 0.0150, 0.036), hem(1.112, h - 0.045, 0.0125, 0.020), hem(1.110, h - 0.015, 0.0080), hem(1.098, h + 0.016, 0.0036),
+          hem(1.066, h + 0.030, 0.0022), hem(1.000, h + 0.031, 0.0022), hem(0.930, h + 0.020, 0.0030), hem(0.890, h - 0.040, 0.0060), hem(0.838, h - 0.200, 0.0075)],
+         F.bin_liner, cap=(False, False), name="Bin liner")
 
 
 def square_diffuser():
@@ -222,10 +236,32 @@ def convector(length=2.0, d=0.19, h=0.36):
         x0 = -length / 2 + p * part
         if p:
             box(x0, -d - 0.0006, (front + 0.035) / 2, 0.05, 0.0012, front - 0.035, F.bin_black, 0)
-        many = int((part - 0.09) / 0.034)
         with group((x0 + part / 2, -(d + brow) / 2, (front + h) / 2), rot=(tilt, 0, 0)):
-            for k in range(many):
-                box((k - (many - 1) / 2) * 0.034, 0, 0.0008, 0.017, slope - 0.034, 0.0016, F.black_plastic, 0)
+            # A bar grille dropped into the slope: a dark well, a folded rim
+            # and long bars on edge with a stay across them every hand or so.
+            gw, gd = part - 0.11, slope - 0.026
+            box(0, 0, 0.0004, gw, gd, 0.0010, F.black_plastic, 0)
+            for s in (-1, 1):
+                box(0, s * (gd / 2 + 0.003), 0.0014, gw + 0.012, 0.008, 0.0044, F.frame_grey, 0.0012)
+                box(s * (gw / 2 + 0.003), 0, 0.0014, 0.008, gd - 0.002, 0.0044, F.frame_grey, 0.0012)
+            bars = max(3, int(gd / 0.0165))
+            for k in range(bars):
+                box(0, (k - (bars - 1) / 2) * gd / bars, 0.0020, gw - 0.002, 0.0078, 0.0034, F.frame_grey, 0.0010)
+            stays = max(2, round(gw / 0.24))
+            for k in range(1, stays):
+                box(-gw / 2 + k * gw / stays, 0, 0.0014, 0.0075, gd, 0.0018, F.frame_grey, 0)
+        # The front panel is a tray of its own: a shadow gap under the brow,
+        # and a slotted screw at each end of its foot.
+        for s in (-1, 1):
+            with group((x0 + part / 2 + s * (part / 2 - 0.060), -d - 0.0004, 0.062), rot=(pi / 2, 0, 0)):
+                cyl(0, 0, 0.0008, 0.0062, 0.0022, F.frame_grey, n=16)
+                box(0, 0, 0.0021, 0.0090, 0.0016, 0.0006, F.black_plastic, 0)
+        box(x0 + part / 2, -d - 0.0002, front - 0.016, part - 0.060, 0.0010, 0.0075, F.black_plastic, 0)
+    # Folded end caps, a little proud of the cover all round.
+    for s in (-1, 1):
+        x = s * (length / 2 - 0.006)
+        cap = [(0, 0.030), (-d - 0.003, 0.030), (-d - 0.003, front + 0.001), (-brow - 0.001, h + 0.003), (0, h + 0.003)]
+        loft([[(x + a, y, z) for y, z in cap] for a in (-0.010, 0.010)], F.bin_black, smooth=False, name="Heater end cap")
 
 
 def wall_clock(hour=11, minute=2, second=40):

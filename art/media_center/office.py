@@ -190,9 +190,11 @@ def bin_things(k, yc, w):
     z = 1.53
     cols = (("2d4f8f", "f0efe9", "b8322c", "2d4f8f", "3a7a4a", "222222"), ("f0efe9", "e2b93b", "2d4f8f", "6c4a8a"))[k]
     y = yc - w / 2 + 0.06
-    for j, col in enumerate(cols):
+    names = (("MANUALS A-K", "MANUALS L-Z", "REPAIRS", "WARRANTIES", "CAMERAS", "CABLES"), ("VENDORS", "TRAINING", "PROJECTORS", "TABLETS"))[k]
+    for j, (col, name) in enumerate(zip(cols, names)):
         t = 0.045 + 0.02 * (j % 2)
-        box(X1 - 0.17, y + t / 2, z + 0.15, 0.28, t, 0.3, material(f"Binder {col}", col, 0.45), 0.006)
+        with group((X1 - 0.17, y + t / 2, z)):
+            standing_binder(material(f"Binder {col}", col, 0.45), t, name)
         y += t + 0.004
     if k == 0:
         box(X1 - 0.17, yc + w / 2 - 0.16, z + 0.03, 0.22, 0.28, 0.06, paper, 0.002)
@@ -253,6 +255,16 @@ def hutch():
 HAND = str(Path(__file__).parent / "fonts/patrick-hand-latin-400-normal.woff")
 
 
+def lock_screen(w, d):
+    """A computer left locked: a padlock and a line of type on navy."""
+    box(0, 0, 0, w, 0.0004, d, material("Lock screen", "1b3354", 0.25, emit=("1b3354", 0.9)), 0)
+    with group((0, -0.0006, 0.022)):
+        box(0, 0, 0, 0.020, 0.0004, 0.0155, paper, 0)
+        ring(0, 0, 0.0085, 0.0062, 0.0013, paper, rot=(pi / 2, 0, 0), n=20)
+    text("Locked", 0, -0.0006, -0.010, 0.0150, paper, "Sans-Bold")
+    text("Sign in to continue", 0, -0.0006, -0.030, 0.0085, paper, "Sans-Regular")
+
+
 def laptop_on_stand(screen_open=0.0):
     """A silver laptop open on a black aluminium riser, keyboard toward -Y."""
     # Riser: two angled side plates and a cross bar.
@@ -264,7 +276,7 @@ def laptop_on_stand(screen_open=0.0):
     with group((0, 0.0, 0.105), rot=(tilt, 0, 0)):
         # Opened about 125 degrees from the tilted base, so the screen
         # leans a little back from upright, toward the chair.
-        laptop(lid=0.6 - screen_open, body=laptop_silver, pad=laptop_pad)
+        laptop(lid=0.6 - screen_open, body=laptop_silver, pad=laptop_pad, show=lock_screen)
 
 
 def blue_mic():
@@ -333,6 +345,21 @@ def cup(x, y, r, h, m, rim=None):
                     (e - 0.009, h + 0.0068), (e - 0.0115, h + 0.002), (0, h + 0.002)], rim, 56)
     # The sip slider.
     box(x, y - r * 0.45, h + 0.0045, r * 0.42, r * 0.5, 0.005, rim, 0.0018)
+
+
+def standing_binder(m, t, name, d=0.28, h=0.3):
+    """A ring binder on a shelf, its spine toward -X: two boards round a
+    spine, the paper short of them, a typed label in a pocket and a ring to
+    pull it out by."""
+    for s in (-1, 1):
+        box(0.003, s * (t / 2 - 0.0016), h / 2, d - 0.006, 0.0032, h, m, 0.0012)
+    box(-d / 2 + 0.002, 0, h / 2, 0.004, t, h, m, 0.0016)
+    box(0.004, 0, h / 2 - 0.004, d - 0.040, t - 0.010, h - 0.020, paper, 0.0008)
+    with group((-d / 2 - 0.0002, 0, 0), rot=(0, 0, -pi / 2)):
+        box(0, 0, 0.190, min(0.030, t - 0.012), 0.0010, 0.150, paper, 0)
+        with group((0, -0.0008, 0.190), rot=(0, pi / 2, 0)):
+            text(name, 0, 0, 0, 0.0145, black_plastic, "Sans-Bold")
+        ring(0, -0.0010, 0.062, 0.0095, 0.0019, chrome, rot=(pi / 2, 0, 0), n=24)
 
 
 def binder(m, w=0.27, d=0.3, h=0.042):
@@ -574,10 +601,11 @@ def door_side():
     one. Built in the door leaf's own frame (shell.door_leaf: hinge at
     x = 0, leaf along +x; the office is +Y), so it swings with the door."""
     with item("door-office"), group((*DOOR_HINGE, 0)):
-        for x, z in ((0.5, 1.74), (0.7, 1.74)):
+        # Clear of the lever: a sleeve hangs 0.3 m either side of its hook.
+        for x, z in ((0.38, 1.74), (0.58, 1.74)):
             box(x, 0.026, z, 0.03, 0.008, 0.06, chrome, 0.004)
             tube([(x, 0.03, z - 0.01), (x, 0.07, z), (x, 0.075, z + 0.03)], 0.005, chrome)
-        with group((0.5, .03, 1.742), rot=(0, -.073, pi)):
+        with group((0.38, .03, 1.742), rot=(0, -.073, pi)):
             puffer_jacket()
 
 

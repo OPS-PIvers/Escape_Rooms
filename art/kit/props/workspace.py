@@ -2,7 +2,7 @@
 from math import cos, pi, sin, sqrt, tau
 from random import Random
 
-from forms import loft, rrect, sheet
+from forms import loft, rrect, sheet, routed
 from studio import ball, box, brass, cyl, group, item, lathe, mark, material, mesh, ring, text, tube
 from props import finishes as F
 from props.books import book
@@ -33,32 +33,77 @@ def wall_banner(w, h, picture, uv):
             cyl(x,-.006,z,.004,.002,F.keycap,rot=(pi/2,0,0))
 
 
+def end_board(x, w, z0, z1, hole, m, r=.045, thick=.020, shift=0.0):
+    """A book truck's end: one upright board with round shoulders and a hand
+    hole routed through it. hole: (width, height, middle z)."""
+    hw, hh, hz = hole
+    ring = lambda a, b, c, z: [(y, z + v) for y, v, _ in rrect(a, b, c, 7)]
+    with group((x, 0, 0)):
+        routed(ring(w, z1 - z0, r, (z0 + z1)/2), ring(hw, hh, hh/2 - .001, hz), thick, m, name="Truck end",
+               uv=lambda y, z: (.507 + .486*min(1, max(0, z/1.08)), .008 + shift + .22*(y/w + .5)))
+
+
+def cup_screw(x, y, z, side, r=.0068):
+    """A brass screw in a cup washer, its head toward `side` along x."""
+    cyl(x + side*.0008, y, z, r, .0016, brass, rot=(0, pi/2, 0), n=18)
+    cyl(x + side*.0020, y, z, r*.62, .0014, F.chrome, rot=(0, pi/2, 0), n=14)
+    box(x + side*.0028, y, z, .0004, r*.9, .0011, F.rubber, 0)
+
+
 def book_truck():
-    """An empty two-tier truck for holds, with raised end stops and a hand rail."""
+    """An empty two-tier truck for holds: round-shouldered ends with a hand
+    hole, two deep shelves with a lip and a back stop, cup screws, steel
+    corner plates and swivel casters."""
     mark("furniture", w=.87, d=.385, h=1.0)
     for s in (-1, 1):
         x = .421*s
         for y in (-.136, .136):
             caster(.384*s, y, .056)
-            cyl(.384*s, y, .101, .018, .029, F.chrome)
-        box(x, 0, .48, .023, .352, .755, F.honey, .006)
-        # A broad routed opening between the handles and sides.
-        for y in (-.155, .155):
-            box(x, y, .905, .023, .04, .114, F.honey, .005)
-        box(x, 0, .97, .027, .355, .038, F.honey, .008)
+            cyl(.384*s, y, .096, .011, .020, F.chrome, n=16)
+            # The caster's plate, on four bolts under the bottom shelf.
+            box(.384*s, y, .1065, .052, .060, .004, F.kick_steel, .001)
+            for i in (-1, 1):
+                for j in (-1, 1):
+                    cyl(.384*s + .019*i, y + .023*j, .1035, .0035, .003, F.chrome, n=8)
+        end_board(x, .355, .104, .989, (.215, .052, .925), F.honey, shift=.12*(s > 0))
         for height in (.131, .616):
-            for y in (-.139, .139):
-                cyl(x + .012*s, y, height, .0065, .003, brass, rot=(0, pi/2, 0))
+            for y in (-.139, 0, .139):
+                cup_screw(x + .010*s, y, height, s)
+        for height in (.215, .700):
+            cup_screw(x + .010*s, .158, height, s)
     for z in (.121, .606):
         # It stops just inside the back board. Run through to the far side,
         # its shaded back corners show as black smudges in front of it.
         box(0, -.0105, z, .82, .321, .021, F.honey, .004)
         # Well down into the shelf: its rolled edge right at the top drew as dots.
-        box(0, .158, z+.085, .82, .024, .190, F.honey, .003)
+        box(0, .158, z+.085, .82, .019, .190, F.honey, .005)
         # The lip covers the shelf's whole front edge: stopping halfway down it
         # left a step of a millimetre that drew as a dotted line.
-        box(0, -.163, z+.01625, .82, .018, .0565, F.honey, .003)
-        box(0, -.155, z-.033, .819, .019, .067, F.honey, .002)
+        box(0, -.163, z+.01625, .82, .016, .0565, F.honey, .005)
+        # A stretcher under the shelf, set back so it stays in its shade.
+        box(0, -.118, z-.030, .82, .019, .042, F.honey, .003)
+
+
+def parts_bin(w=.38, d=.265, h=.15, m=None, rim=None):
+    """A moulded stacking bin with a rolled lip, its walls leaning out a
+    little, a rib round it and a finger scoop at each end. Inside floor at
+    4 mm."""
+    m, rim = m or F.poly_blue, rim or F.poly_navy
+    ring_at = lambda q, r, z: rrect(w - 2*q, d - 2*q, r, 5, z)
+    lean = .012
+    # One skin, up the outside, over under the lip and down the inside, so
+    # the wall has a thickness and both its faces show.
+    skin = [(lean + .006, .020, 0), (lean + .001, .024, .004), (lean, .025, .009), (.0045, .029, h - .034), (.0045, .029, h - .005),
+            (.0074, .026, h - .005), (.0078, .026, h - .036), (lean + .0035, .022, .012), (lean + .007, .017, .004)]
+    loft([ring_at(q, r, z) for q, r, z in skin], m, name="Bin")
+    # Its rolled lip, turned down over the wall.
+    lip = [(.0045, .029, h - .013), (.0010, .032, h - .012), (0, .033, h - .009), (0, .033, h - .003), (.0012, .032, h - .0008),
+           (.0035, .030, h), (.0060, .028, h - .0008), (.0075, .026, h - .004)]
+    loft([ring_at(q, r, z) for q, r, z in lip], rim, cap=(False, False), name="Bin rim")
+    # Stiffening ribs under it.
+    for x in (-.3, -.1, .1, .3):
+        for s in (-1, 1):
+            box(x*w, s*(d/2 - .0052), h - .028, .004, .0045, .030, m, .001)
 
 
 def stack(count=3, *, seed=4):

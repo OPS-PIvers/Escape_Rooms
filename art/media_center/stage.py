@@ -115,7 +115,7 @@ class Media(Rules):
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
-        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "ceiling-grid", "emergency", "flag")
+        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "emergency", "flag")
 
     def probes(self, name, points):
         # Lids are lit on the outside where they lie and on the inside as
@@ -213,6 +213,9 @@ class Media(Rules):
         # Daylight grazing a plain wall past the mullions comes through in
         # fine upright streaks.
         if name == "building":
+            # A window's post takes one dark blot where its shade's case ends.
+            if mat.name.startswith("Storefront grey"):
+                return 0.14
             # The ceiling panels rake down a pillar in three narrow stripes.
             return 0.25 if mat.name.startswith("Eggshell wall plaster, pillar") else 0.05
         # The panels and legs under the desk get a few stray bounces each.
@@ -231,6 +234,9 @@ class Media(Rules):
         return 0.007 if name == "study-a" else 0.0
 
     def softness_points(self, name):
+        # The down jacket on the office door: light in patches on its quilting.
+        if name == "door-office":
+            return 0.022
         return 0.03 if name.startswith(("lounge-", "sofa", "booth-")) and not name.startswith(("lounge-table", "booth-d", "booth-m")) else 0.0
 
     def longest_edge(self, obj, name, mat):
@@ -243,7 +249,8 @@ class Media(Rules):
     def softness_below(self, name, mat):
         # The windows' light comes up to the ceiling past the shades' cases
         # in long smoky bands.
-        return 0.12 if name == "building" else 0.0
+        # Under the top of the office's wall cabinet the light comes in blobs.
+        return 0.12 if name == "building" or mat.name.startswith("Hutch grey") else 0.0
 
     def thin(self, obj, name, mat):
         # The counter stools' rods: each is a third of a light sample wide,
@@ -251,6 +258,11 @@ class Media(Rules):
         # wall would leave a dark smear beside it.
         if name == "dressing":
             return obj.startswith("Print")
+        # The cart's clipboard is 4 mm thick and the red outlets hardly more:
+        # the black light samples under them leak out past their edges as
+        # smudges. grounds.py draws the clipboard's shadow.
+        if name in ("clipboard", "outlets"):
+            return True
         return name.startswith("stool-1") and len(name) == 8 and not obj.startswith("Stool shell")
 
     def table_top(self, obj, name, mat):
@@ -277,8 +289,6 @@ class Media(Rules):
             return 31
         if name in ("hightop", "puzzle-table"):
             return 84
-        if name == "ceiling-grid":
-            return 22
         if name == "floor":
             return 45
         if name == "corridor":
