@@ -192,6 +192,15 @@ export const albedo = `
     yarn*=1.-.28*seam*(1.-smoothstep(.002,.008,length(fwidth(q))));
     albedo=mix(yarn,vec3(dot(yarn,vec3(.3,.55,.15))),.12)*vec3(.91,.95,1.10);
   }
+  // Small lettering is cut from flat shapes (stage.py::small_print). Once a
+  // stroke is thinner than a pixel, some of it lands on the screen and some
+  // doesn't, and a label turns to crumbs. Let it pale into the card it is
+  // printed on instead, as print does across a room.
+  if(kind>.1&&kind<.4){
+    vec3 step16=floor(fract(coords.x*4096.*vec3(1./4096.,1./256.,1./16.))*16.)/15.;
+    float stroke=coords.y*.05*.10,pixel=length(fwidth(at))*.71;
+    albedo=mix(albedo,step16*step16,.86*(1.-smoothstep(.40,1.15,stroke/max(pixel,1e-6))));
+  }
 `;
 // What hands, cloths, sleeves and chair backs leave behind. Mostly in the
 // shine: a used tabletop is clean from above and marked against the light.
@@ -310,7 +319,7 @@ export const finish = `
   c+=vec3(.94,.989,1.10)*bounce*((.003+.007*black)*(.42+.71*fill)+.007*grazing*black);
   c+=vec3(.70,.83,1.02)*skyFacing*(.39*albedo+.008)*(.32+.65*fill);
   // No corner of a lit room is ink: a little always finds its way in.
-  c+=albedo*vec3(.95,.98,1.04)*.045*lampNow*bounce*(1.-smoothstep(.0,.12,dot(light,vec3(.26,.64,.10))));
+  c+=albedo*vec3(.95,.98,1.04)*.065*lampNow*bounce*(1.-smoothstep(.0,.12,dot(light,vec3(.26,.64,.10))));
   c*=vec3(1.+.016*fill,1.,.973)+vec3(-.02,.03,.09)*windowLight;
   // A rolling range can't cast permanent shadows on its neighbour.
   // Approximate occlusion inside each 34 cm shelf bay in the range's
@@ -324,7 +333,9 @@ export const finish = `
     float edgeShade=1.-smoothstep(.012,.12,bay);
     float pocket=1.-smoothstep(.015,.174,.34-shelf);
     float foot=1.-smoothstep(.009,.034,shelf);
-    float shade=.24*edgeShade+.34*pocket+.43*foot;
+    // Only inside the bay: the uprights' and lips' own faces are flush with
+    // its front and stand in the open.
+    float shade=(.24*edgeShade+.34*pocket+.43*foot)*smoothstep(.004,.03,depth);
     c*=max(.18,1.-(1.-.95*max(n.y,0.))*(shade+.58*obscure));
   }
   if(kind>5.5 && kind<6.2 && at.y>2.85) {

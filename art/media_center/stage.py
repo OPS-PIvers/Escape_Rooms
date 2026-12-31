@@ -82,11 +82,19 @@ books.page_tops_only = True
 studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-", "dressing-")
 
 
+# Small lettering's inks, and what the kit's finishes print as.
+INKS = ("black", "navy", "white", "cream", "blue", "red", "gold")
+INK = {"Black plastic": "black", "Keycap": "black", "Navy polypropylene": "navy", "Navy eggshell plaster": "navy", "Page edges": "cream",
+       "Blue pen": "blue", "Sign red": "red", "Gold leaf": "gold"}
+
+
 class Media(Rules):
     # A squarer layout keeps both dimensions under the WebGL 4096 limit
     # without lowering the sampling density on furniture.
     atlas_width = 4092
-    kinds = {"Art": 2, "Spine print": 2, "Framed print": 2}
+    # Small lettering is .2: it pales into its card once its strokes are
+    # thinner than a pixel (small_print below, daylight.js).
+    kinds = {"Art": 2, "Spine print": 2, "Framed print": 2, **{f"Small print, {k}": .2 for k in INKS}}
     # Milk glass and the mains lamp are the print lab's bench light and the
     # sound booth's deck: both rooms are on the generator circuit (storm.py).
     emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 4,
@@ -226,8 +234,10 @@ class Media(Rules):
 
     def stands_free(self, name, mat):
         # Ceiling panels reach in under the desk in patches. The circulation
-        # desk's front is slabs with a gap between them.
-        return name == "desk" or mat.name.startswith("Fog laminate, under")
+        # desk's front is slabs with a gap between them. A window's post is
+        # two light samples wide, all rim: held there, its light stayed as
+        # smoky as it was baked.
+        return name == "desk" or name == "building" and mat.name.startswith("Storefront grey") or mat.name.startswith("Fog laminate, under")
 
     def softness_top(self, name):
         # A laptop's straight edge comes out in steps.
@@ -254,7 +264,7 @@ class Media(Rules):
 
     def thin(self, obj, name, mat):
         # The counter stools' rods: each is a third of a light sample wide,
-        # and eight stools of them smudge the floor. A print taped flat to a
+        # and six stools of them smudge the floor. A print taped flat to a
         # wall would leave a dark smear beside it.
         if name == "dressing":
             return obj.startswith("Print")
@@ -338,6 +348,62 @@ LAYOUT = dict(
 )
 
 
+def small_print(largest=.031):
+    """Lettering under 3 cm: turn each word into a mesh in one of a few inks,
+    and note on it (as a texture coordinate, which plain finishes don't use)
+    the colour of the card behind it and the height of its letters."""
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    words = [o for o in bpy.data.objects if o.type == "FONT" and not o.hide_render and not o.data.extrude
+             and o.data.size * o.matrix_world.to_scale()[0] < largest]
+    deps = bpy.context.evaluated_depsgraph_get()
+    inks, made = {}, []
+    # Where each solid thing is, so a word's card is sought only among the
+    # few things beside it and not through the whole room.
+    solid = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and len(o.data.polygons)]
+    boxes = np.array([[(*c, 1) for c in o.bound_box] for o in solid], "f4") @ np.array([o.matrix_world for o in solid], "f4").transpose(0, 2, 1)
+    least, most = boxes[..., :3].min(axis=1) - .001, boxes[..., :3].max(axis=1) + .001
+    for o in words:
+        mat = o.active_material
+        ink = INK.get(mat.name.split(".")[0], "white")
+        if ink not in inks:
+            inks[ink] = studio.material(f"Small print, {ink}", "ffffff", mat["surface"][0])
+            inks[ink].diffuse_color = mat.diffuse_color
+        away = (o.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
+        shape = bpy.data.meshes.new_from_object(o.evaluated_get(deps))
+        corners = np.array([v.co for v in shape.vertices])
+        middle = o.matrix_world @ Vector((corners.min(axis=0) + corners.max(axis=0)) / 2)
+        # What they are printed on: the nearest face within 2 cm behind them.
+        start, end = middle + away * .002, middle - away * .018
+        lo, hi = np.minimum(start, end), np.maximum(start, end)
+        near, card = 1.0, None
+        for k in np.flatnonzero((least <= hi).all(axis=1) & (most >= lo).all(axis=1)):
+            under, back = solid[k], solid[k].matrix_world.inverted()
+            hit, at, _, _ = under.ray_cast(back @ start, (back.to_3x3() @ -away).normalized(), depsgraph=deps)
+            far = ((under.matrix_world @ at) - start).length if hit else 1.0
+            if far < min(near, .02):
+                near, card = far, under.active_material
+        dark = sum(mat.diffuse_color[:3]) < .9
+        tint = [.62, .60, .55] if dark else [.03, .03, .035]
+        if card and card.name not in Media.kinds and "wood" not in card:
+            tint = card.diffuse_color[:3]
+        r, g, b = (int(round(15 * min(1, max(0, c)) ** .5)) for c in tint)
+        made.append((o, shape, inks[ink], ((r * 256 + g * 16 + b + .5) / 4096, o.data.size * o.matrix_world.to_scale()[0] / .05)))
+    for o, shape, ink, note in made:
+        # Worn in place: appending a finish makes Blender look through every
+        # object in the file (studio.made_of).
+        shape.materials[0] = ink
+        layer = shape.uv_layers.active or shape.uv_layers.new(name="UVMap")
+        layer.data.foreach_set("uv", np.tile(np.array(note, "f4"), len(shape.loops)))
+        word = bpy.data.objects.new(o.name, shape)
+        bpy.data.collections[o["piece"]].objects.link(word)
+        word["piece"] = o["piece"]
+        word.matrix_world = o.matrix_world
+    bpy.data.batch_remove([o for o, *_ in made])
+
+
 def build(portable=True):
     studio.portable = portable
     import shell
@@ -366,3 +432,4 @@ def build(portable=True):
         shell.column()
         circulation.build()
         storm.turned()
+    small_print()

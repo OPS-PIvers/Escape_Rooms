@@ -643,8 +643,11 @@ export function props(scene, parts, pivots, uniforms, grounds) {
   column.add(slip);
   slip.updateMatrixWorld();
   pivots.doorA.attach(slip);
-  const reader = frame(column,-8.81,5.999,1.22);
+  // The lock's keypad is on the door itself, over the lever.
+  const reader = frame(column,-9.777,6.0074,1.215);
   const updateReader = accessPad(reader,"keypad");
+  reader.updateMatrixWorld(true);
+  pivots.doorA.attach(reader);
 
   // Theo's Chromebook screen and his papers.
   const laptop = frame(column, -10.145, 7.53, 0.74, 0.2);

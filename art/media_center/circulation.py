@@ -311,6 +311,9 @@ def chromebook_cart():
             box(mid, 0.0012, 0, wide, 0.0096, tall, enamel, 0.003)
             frame = [(rrect(wide - 2 * q, tall - 2 * q, max(0.004, 0.008 - q), 4), y) for q, y in ((0, -0.0036), (0.0006, -0.0052), (0.0020, -0.0060), (0.0260, -0.0060), (0.0285, -0.0052), (0.0315, -0.0034))]
             loft([[(mid + a, y, b) for a, b, _ in ring_] for ring_, y in frame], enamel, cap=(False, False), name="Door fold")
+            if side > 0:
+                # A rubber lip on one leaf closes the gap between the two.
+                box(-side*(w/2+.001),.0072,0,.017,.0016,tall-.01,F.rubber,0)
             # Hinge knuckles, handles, and a pair of eye plates.
             for z in (-.33,.33):
                 cyl(0,0,z,.01,.072,chrome,n=16)

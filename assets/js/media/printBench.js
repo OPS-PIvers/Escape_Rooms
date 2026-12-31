@@ -237,6 +237,9 @@ export function printBench(scene,parts) {
   const updateFile=filePrints(parts);
   const map = canvasMap(408,278,()=>{},2);
   const stock = new T.Mesh(new T.PlaneGeometry(.408,.278), new T.MeshStandardMaterial({map,roughness:.83}));
+  // The live lamps are set for things that stand up. Card lying flat under
+  // them came out whiter than white.
+  stock.material.color.setScalar(.72);
   stock.name = "lab-trimmer";
   stock.rotation.x = -Math.PI/2;
   const guide = new T.Group();
@@ -249,12 +252,14 @@ export function printBench(scene,parts) {
     guide.add(part);
   }
   const shade = contact(scene,.425,.294);
+  // Where the card runs on past the blade, over the cabinet's top.
+  const over = contact(scene,.25,.34);
   scene.add(stock,guide);
   let last;
   return (s, pose) => {
     const p = s.proof;
     updateFile(s,pose);
-    stock.visible = shade.visible = !!p?.stock && p.cuts < 2;
+    stock.visible = shade.visible = over.visible = !!p?.stock && p.cuts < 2;
     const key = s.seed + "/" + p.cuts;
     if (stock.visible && key !== last) {
       const ctx = map.image.getContext("2d");
@@ -267,5 +272,6 @@ export function printBench(scene,parts) {
     guide.position.x = -6.257 - .207 - pose.guide*.042 - .005;
     stock.position.set(guide.position.x+.209,.941,2.41);
     shade.position.set(stock.position.x,.939,stock.position.z);
+    over.position.set(guide.position.x+.33,.9062,2.418);
   };
 }

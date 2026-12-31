@@ -104,6 +104,7 @@ PROPS += [
     ("combination lock",workspace.combination_lock,(.35,-1,.21)),
     ("magnetic bookmark", workspace.magnetic_bookmark,(.1,-.5,1)),
     ("game tray",workspace.game_tray,(.2,-.4,1)),
+    ("foam boards",workspace.foam_boards,(-.6,-1,.35)),
     ("storage cube",lambda: tables.cube_table(lid="game-lid", wood="greige"),(.4,-1,.95)),
 ]
 

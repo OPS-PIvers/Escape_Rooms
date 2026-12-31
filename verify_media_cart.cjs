@@ -147,7 +147,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await insert("studyKeys");
     const key = async glyph => {
       const i = [..."123456789⌫0✓"].indexOf(glyph);
-      const point = await project(-5.625,1.236-Math.floor(i/3)*.024,8.81-(i%3-1)*.028);
+      const point = await project(-5.632,1.231-Math.floor(i/3)*.024,9.777-(i%3-1)*.028);
       await page.mouse.click(...point);
     };
     for (const k of "0000✓") await key(k);

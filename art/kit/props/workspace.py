@@ -235,8 +235,23 @@ def staples():
 def pull_handle():
     """Brushed loop pull. The two feet sit on the front of the drawer."""
     for s in (-1, 1):
-        box(s*.071, -.011, 0, .012, .022, .015, F.alu, .002)
-    box(0, -.025, 0, .161, .012, .014, F.alu, .004)
+        box(s*.071, -.011, 0, .012, .022, .012, F.alu, .002)
+    # A flattened round bar: squared off, its few facets caught the light as
+    # separate stripes.
+    loft([[(x, -.025 + a, b) for a, b, _ in rrect(.012 - 2*q, .014 - 2*q, .0058 - q, 7)]
+          for x, q in ((-.0805, .0022), (-.0795, .0007), (-.0775, 0), (.0775, 0), (.0795, .0007), (.0805, .0022))], F.alu, name="Pull bar")
+
+
+def foam_boards(w=.914, h=.762):
+    """Sheets of foam board kept on edge against a wall at y = 0 (+Y),
+    centred on x = 0 and leaning back on it: full sheets, two of black and
+    a couple cut down, their left edges level."""
+    lean, thick, foot = .035, .0052, h * sin(.035) + .004
+    sheets = ((1, 1, F.copy_paper), (1, 1, F.copy_paper), (1, .998, F.copy_paper), (.985, 1, F.black_plastic), (1, 1, F.copy_paper),
+              (.992, .997, F.black_plastic), (1, .999, F.copy_paper), (.80, .84, F.copy_paper), (.62, .66, F.cardboard))
+    for k, (a, b, m) in enumerate(sheets):
+        with group((-w * (1 - a) / 2, -foot - k * (thick + .0007), .0004), rot=(-lean, 0, 0)):
+            box(0, -thick / 2, h * b / 2, w * a, thick, h * b, m, .0007)
 
 
 def utility_drawer(front=.4):

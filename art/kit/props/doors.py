@@ -59,11 +59,11 @@ def door_closer(h, open_=0.0):
     tube([(*elbow, z + 0.015), shoe], 0.006, F.alu)
 
 
-def door_leaf(w, h, m=None, glass=False, lever=1, closer=True, open_=0.0):
+def door_leaf(w, h, m=None, glass=False, lever=1, closer=True, open_=0.0, rose=0.016):
     """A door slab hinged at local x = 0, closed along +x, its faces at
     y = ±0.0225. Glass doors get rails, stiles and push bars; solid ones a
     lever each side, a kick plate and three butt hinges on the hinge
-    edge."""
+    edge. rose: how thick the round plate behind the lever is."""
     m = m or F.door_oak
     if glass:
         for x in (0.03, w - 0.03):
@@ -78,7 +78,7 @@ def door_leaf(w, h, m=None, glass=False, lever=1, closer=True, open_=0.0):
         box(w / 2, 0, h / 2 + GAP / 2, w, 0.045, h - GAP, m, 0.003)
         for s in (-1, 1):
             # Lever on a round rose, the latch edge.
-            cyl(w - 0.07, s * 0.03, 1.02, 0.028, 0.016, F.chrome, rot=(pi / 2, 0, 0))
+            cyl(w - 0.07, s * (0.03 if rose == 0.016 else 0.022 + rose / 2), 1.02, 0.028, rose, F.chrome, rot=(pi / 2, 0, 0))
             box(w - 0.12, s * 0.052, 1.02, 0.12, 0.018, 0.018, F.chrome, 0.008)
             cyl(w - 0.07, s * 0.04, 1.02, 0.011, 0.024, F.chrome, rot=(pi / 2, 0, 0), n=12)
             # Kick plate.
@@ -195,7 +195,7 @@ def casing(x0, x1, head, m=None, accent=None, w=0.075, stop=0.045, plinth=0.2, c
     return top
 
 
-def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, open_=0.0, m=None, glass=False, closer=True, h=None, builder=None):
+def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, open_=0.0, m=None, glass=False, closer=True, h=None, builder=None, rose=0.016):
     """Hang a leaf in item `leaf` in the opening x0..x1 under `head`, its
     centre plane at y. open_ builds it standing open at that angle (a
     door the game never moves). h overrides the leaf's height (a pair of
@@ -217,7 +217,7 @@ def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, ope
             if builder:
                 builder(w, hh, m)
             else:
-                door_leaf(w, hh, m, glass, closer=closer, open_=open_)
+                door_leaf(w, hh, m, glass, closer=closer, open_=open_, rose=rose)
 
 
 def pair(x0, x1, head, leaves, *, y=0.03, swing=None, into=None, m=None, glass=True, h=None):
