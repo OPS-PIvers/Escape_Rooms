@@ -5,7 +5,7 @@
 //       [--state '{"power":false}'] [--jobs 3]
 //
 // <room> is a key of tools/shots.json (media, archive, lesson, ...). Each
-// pose is { name, x, z, yaw, pitch[, crouch, feet][, state] } in the room's own Three
+// pose is { name, x, z, yaw, pitch[, crouch, feet, outside][, state] } in the room's own Three
 // coordinates (yaw: positive turns right, i.e. atan2(dx, -dz)). The page is
 // told it runs on a hardware GPU so it renders at full quality and full
 // resolution even on a software-only test machine; everything but the 3D
@@ -154,7 +154,7 @@ if (jobs > 1) {
   });
   for (const pose of poses) {
     await page.evaluate(
-      ([hook, p]) => {
+      async ([hook, p]) => {
         const r = window[hook].room;
         // A pose may set game state first (a door open, tags hung).
         // With `"reset": true` in shots.json that state is put back before
@@ -168,6 +168,12 @@ if (jobs > 1) {
         const now = window[hook].state();
         if (now && "elapsed" in now && !("elapsed" in p.state)) now.elapsed = 60;
         if (p.state || undo) r.refresh?.();
+        // Room 4's yard opens once a game is over, and stays open: keep its
+        // poses last.
+        if (p.outside) {
+          Object.assign(now, { done: true, over: now.over || "dawn" });
+          await r.stepOutside(() => {});
+        }
         // Room 4 has several floors. Its third argument is the height of
         // the player's feet, while the other rooms take yaw here.
         if (hook === "lesson") r.teleport(p.x, p.z, p.feet ?? 0, p.yaw, p.pitch || 0);

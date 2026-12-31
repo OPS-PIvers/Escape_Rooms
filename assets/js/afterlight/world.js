@@ -16,7 +16,8 @@ import { loadSet, loadProbe, TWO_SIDED } from "../archiveModel.js";
 
 // Everything drawn as clear glass.
 const panes=["borosilicate","mov-doorglass","mov-exitglass"];
-const panorama = "assets/afterlight/sound.webp";
+// The sea from the laboratory window, and from the gallery on the other side.
+const panorama = "assets/afterlight/sound.webp", seaward = "assets/afterlight/sound_2.webp";
 
 export async function world(canvas,c,onProgress) {
   const probe = document.createElement("canvas").getContext("webgl2");
@@ -31,11 +32,11 @@ export async function world(canvas,c,onProgress) {
   camera.rotation.order="YXZ";
   const probes="assets/afterlight/env";
   const [set,relay] = await Promise.all([loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
-    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:panorama,dawn:panorama}, customMaterials:[...panes,"fresnel","etch",...liquidNames], lighting:helpers+finish, surface:wear, grain, twoSided:[...TWO_SIDED,"oilskins"], onProgress,
+    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:panorama,dawn:seaward}, customMaterials:[...panes,"fresnel","etch",...liquidNames], lighting:helpers+finish, surface:wear, grain, twoSided:[...TWO_SIDED,"oilskins"], onProgress,
     uniforms:{relayReflection:{value:null},beamGlow:{value:0}},
   }),loadProbe(probes,"relay-")]);
   set.uniforms.relayReflection.value=relay;
-  const sky=weather(scene,set.harbour),lens=pilotLens(set,relay);
+  const sky=weather(scene,set.harbour,set.uniforms.dawn.value),lens=pilotLens(set,relay);
   const rain=sky.uniforms;
   const pour=liquids(set),pane=glazing(set,panes),movingGlass=fast=>{pour.fast(fast);pane(fast)};
   scene.add(marks(set),underBottles(set),underStools());

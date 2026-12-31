@@ -53,11 +53,12 @@ export const roomAssets = [
 // pictures its documents show. Only the wood grain is shared.
 export const lessonAssets = [
   ["assets/lesson/room.bin", "application/octet-stream"],
-  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs", "farewell", "maple", "spruce", "panes", "friends", "avery_sketch"].map((name) => [
+  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs", "farewell", "maple", "spruce", "spruce_2", "panes", "friends", "avery_sketch"].map((name) => [
     "assets/lesson/" + name + ".webp",
     "image/webp",
   ]),
   ["assets/lesson/morning.jpg", "image/jpeg"],
+  ["assets/lesson/horizon.jpg", "image/jpeg"],
   ...["desk", "safe", "exit", "records", "ceiling", "floor"].map((name) => ["assets/lesson/env/" + name + ".webp", "image/webp"]),
   // The outside of the school, its photographed surfaces and its light.
   ["assets/lesson/school/school.bin", "application/octet-stream"],
@@ -87,12 +88,13 @@ export const mediaAssets = [
   ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => ["assets/media/env/" + name + ".webp", "image/webp"]),
   ["assets/archive/wood_detail.webp", "image/webp"],
 ];
-// Afterlight: its set, the recorded voices, the view of the Sound, both sets
+// Afterlight: its set, the recorded voices, the two views of the Sound, both sets
 // of reflection probes and the shared atlas and wood detail. It doesn't use the Thames or dawn.
 export const afterlightAssets = [
   ...clips.map((id) => [clipPath(id), "audio/mpeg"]),
   ["assets/afterlight/station.bin", "application/octet-stream"],
   ["assets/afterlight/sound.webp", "image/webp"],
+  ["assets/afterlight/sound_2.webp", "image/webp"],
   ...Object.values(prints).filter(Boolean).map((path) => [path, "image/webp"]),
   ["assets/archive/materials.webp", "image/webp"],
   ["assets/archive/wood_detail.webp", "image/webp"],
