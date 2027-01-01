@@ -97,7 +97,7 @@ function slipMap() {
     ctx.fillText("STUDY ROOM A · RESERVED", 10, 15, 150);
     ctx.fillStyle = "#222";
     sans(ctx, 11);
-    ctx.fillText("4th period, 10:58 – 11:50", 10, 40);
+    ctx.fillText("4th period, 10:50 – 11:50", 10, 40);
     sans(ctx, 13, "bold");
     ctx.fillText(THEO, 10, 58);
     sans(ctx, 9.5);

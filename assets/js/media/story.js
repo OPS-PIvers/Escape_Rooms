@@ -198,7 +198,7 @@ export function documents(c, s) {
     ],
     slip: [
       "A slip taped to the door",
-      '<div class="index-card twin"><p class="card-head">STUDY ROOM A &nbsp;·&nbsp; RESERVED</p><p>4th period, 10:58 – 11:50<br><b>' +
+      '<div class="index-card twin"><p class="card-head">STUDY ROOM A &nbsp;·&nbsp; RESERVED</p><p>4th period, 10:50 – 11:50<br><b>' +
         THEO +
         "</b></p><p>Your door code is the <b>last four digits of the asset tag</b> on the Chromebook you signed out today.</p><p class=\"stamp\">MEDIA CENTER</p></div>" +
         "<p>Through the glass you can see a backpack on a chair, an open Chromebook and a few papers on the table. The keypad’s light is red.</p>",
