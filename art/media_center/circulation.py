@@ -214,13 +214,14 @@ def staff_side():
     with item("phone"), group((DESK_X + 0.42, -0.55, WORK + 0.015), rot=(0, 0, pi / 2 + 0.2)):
         desk_phone(cord_back=True)
     # Drawer pedestal under the counter; the top drawer slides out to +X.
-    # A full-height carcass: the side panels and top run forward flush with
-    # the drawer faces, and the fronts sit between them with 2 mm reveals.
+    # The side panels and top run forward flush with the drawer faces, and
+    # the fronts sit between them with 2 mm reveals. The top is one cap over
+    # both sides: with their edges showing beside it, it read as an open box.
     px, py = DESK_X + 0.38, -1.35
     front = .376
     for side in (-1,1):
-        box(px+.01, py+side*.2, .35, .62, .02, .7, laminate_grey, .003)
-    box(px+.01, py, .69, .62, .38, .02, laminate_grey, .003)
+        box(px+.01, py+side*.2, .3395, .62, .02, .679, laminate_grey, .003)
+    box(px+.01, py, .69, .62, .42, .02, laminate_grey, .003)
     box(px-.29, py, .35, .02, .38, .66, laminate_grey, .003)
     box(px-.01, py, .245, .56, .38, .49, laminate_grey, .003)
     box(px+.29, py, .035, .02, .38, .07, black_plastic, .002)
