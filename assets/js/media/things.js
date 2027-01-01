@@ -22,7 +22,7 @@ export const list = [
   },
   { id: "cell1", name: "the D battery", home: [-2.2, 0.98, 4.9, 0.6], corner: 0.016, hidden: (s) => !!s.cells?.includes("cell1"), text: "A D battery from the storm kit. The lantern takes two." },
   { id: "cell2", name: "the other D battery", home: [-8.72, 0.747, -4.5, 0.2], corner: 0.016, hidden: (s) => !!s.cells?.includes("cell2"), text: "The storm kit’s other D battery. Somebody borrowed it and never put it back." },
-  { id: "stapler", name: "the stapler", home: [0.35, 0.775, -3.98, 0.5], corner: 0.012, hold: { turn: [0.3, -0.7, 0.05] }, text: "The front desk stapler, labeled PROPERTY OF THE LIBRARY. It wanders off about once a week." },
+  { id: "stapler", name: "the stapler", home: [0.28, 0.775, -3.98, 0.5], corner: 0.012, hold: { turn: [0.3, -0.7, 0.05] }, text: "The front desk stapler, labeled PROPERTY OF THE LIBRARY. It wanders off about once a week." },
   { id: "tape", name: "the tape dispenser", home: [-1.9, 0.775, -3.95, -0.4], corner: 0.014, hold: { turn: [0.25, -0.8, 0] }, text: "A weighted tape dispenser. The end of the roll has stuck to itself again." },
   { id: "mug", name: "the coffee mug", home: [-6.95, 0.74, -3.62, 1.1], corner: 0.04, hold: { turn: [0.12, 0.6, 0] }, text: "A coffee mug, long cold. Somebody left in a hurry to dig out a bus." },
   { id: "duck", name: "the rubber duck", home: [0.75, 1.1, -3.5, 0.3], corner: 0.03, text: "A rubber duck. Explain your problem to it, out loud, one step at a time. It works more often than you would think." },
