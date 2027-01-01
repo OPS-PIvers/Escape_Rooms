@@ -616,14 +616,15 @@ def build():
     from props.decor import backpack
     from props.seating import nesting_chair as mesh_chair
 
-    # At the peninsula's end, clear of the window wall and the door's swing.
-    with item("office-guest-chair"), group((PEN[0] - 0.34, 6.98, 0), rot=(0, 0, pi / 2 - 0.14)):
+    # A visitor's place: across the peninsula from the task chair, past the
+    # drawers so there is knee room, pushed in with its arms under the top.
+    with item("office-guest-chair"), group((PEN[0] + 0.95, 6.95, 0), rot=(0, 0, pi + 0.04)):
         mesh_chair()
     with group((LEG[0] - 0.35, YB - 0.3, 0), rot=(0, 0, 0.4)):
         backpack("2f3a4c")
-    # The wastebasket under the window, a clear liner over its rim.
+    # The wastebasket by the peninsula, a clear liner over its rim.
     with item("office-bin"):
-        with group((PEN[0]+.16,6.46,0)):
+        with group((PEN[0]-.3,7.3,0)):
             sections = [rrect(.223 + .034 * f, .175 + .023 * f, .018 + .005 * f, 4, .002 + .305 * f)
                         for f in (0, .06, .25, .5, .75, .95, 1)]
             decor._hollow(sections, 1.04, liner, "Lined wastebasket")
