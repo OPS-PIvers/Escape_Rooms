@@ -298,7 +298,7 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
             with group(rot=(-.12,0,0)):
                 box(0,0,.082,.225,.002,.164,F.copy_paper,0)
                 box(0,-.0015,.143,.196,.0004,.018,F.flag_red,0)
-                for label,z,sz in (("JUDGE",.106,.037), ("THESE BY THEIR",.0735,.0235), ("COVERS",.037,.032)):
+                for label,z,sz in (("JUDGE",.113,.037), ("THESE BY",.082,.037), ("THEIR",.051,.037), ("COVERS",.020,.037)):
                     text(label,0,-.0018,z,sz,F.poly_navy,"Sans-Bold")
             box(0,.04,.082,.225,.002,.164,F.pages,0,rot=(.12,0,0))
     else:

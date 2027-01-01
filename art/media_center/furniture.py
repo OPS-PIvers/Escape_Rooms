@@ -92,8 +92,10 @@ def classroom():
             with item(f"table-{k}"), group((x + rng.uniform(-0.02, 0.02), y, 0), rot=(0, 0, rng.uniform(-0.015, 0.015))):
                 training_table(1.8, 0.6, folding=True)
             k += 1
-            for dx in (-0.45, 0.45):
-                with item(f"chair-{c}"), group((x + dx + rng.uniform(-0.03, 0.03), y - 0.56 - rng.uniform(0, 0.05), 0), rot=(0, 0, pi + rng.uniform(-0.12, 0.12))):
+            # Tucked in, as a class is told to leave them: pulled out, the
+            # backs stood a hand's width from the row behind.
+            for dx in (-0.42, 0.42):
+                with item(f"chair-{c}"), group((x + dx + rng.uniform(-0.02, 0.02), y - 0.37 - rng.uniform(0, 0.06), 0), rot=(0, 0, pi + rng.uniform(-0.08, 0.08))):
                     mesh_chair(arms=False, folding=True)
                 c += 1
     with item("display"), group((SCREEN_X, PLAN_Y1 - 0.42, 0)):
@@ -112,7 +114,7 @@ def classroom():
         with group((.415,-.04,.74),rot=(0,0,-.04)):
             workspace.stack(2,seed=81)
     with item("flag"), group((NORTH_WIN[1] + 0.45, PLAN_Y1, 1.72)):
-        flag(1.3)
+        flag(1.3, strands=150)
     # Two bookcases of fiction on the east wall, south of the exit.
     for y in (3.6, 2.45):
         with item("shelf-fiction"), group((PLAN_X1 - 0.2, y, 0), rot=(0, 0, -pi / 2)):
@@ -304,7 +306,7 @@ def lounge(c):
 
 
 # How far each counter stool was left out from the counter, and its turn.
-CAF_STOOLS = ((0.0, 0.03), (0.03, -0.05), (0.17, 0.09), (0.01, 0.02), (0.0, -0.04), (0.05, 0.05), (0.14, -0.10), (0.02, 0.02))
+CAF_STOOLS = ((0.0, 0.03), (0.03, -0.05), (0.17, 0.09), (0.0, -0.04), (0.14, -0.10), (0.02, 0.02))
 
 
 # The middle of the two café tables: 0.7 m clear of the booths behind them.
@@ -313,16 +315,16 @@ CAF_TABLE_Y = -14.24
 
 def half_caf(c):
     """The Half Caf, between the cafeteria and the media center: a high
-    counter with eight stools along Conference Room A's back, two tables,
+    counter with six stools along Conference Room A's back, two tables,
     and a row of wall booths along the south wall."""
     hx0, hx1, hy0, hy1 = HALF_CAF
     with item("cafe-counter"), group(((hx0 + 0.02 + 3.25 / 2), hy1 - 0.4, 0)):
         bar_counter(3.25, 0.6, 1.0)
-    for k in range(8):
-        x = hx0 + 0.275 + k * 0.393
-        out, turn = CAF_STOOLS[k]
+    # Three each side of the counter's middle leg, elbow room between them.
+    for k, (out, turn) in enumerate(CAF_STOOLS):
+        x = hx0 + 0.02 + 3.25 / 2 + (0.29 + 0.525 * (k % 3)) * (1 if k > 2 else -1)
         with item(f"stool-{100 + k}"), group((x, hy1 - 0.90 - out, 0), rot=(0, 0, pi + turn)):
-            wire_stool(width=0.355, base=0.33)
+            wire_stool()
     # Two tables a metre clear of the main doors, with a 0.9 m aisle
     # between the counter stools and their chairs (on the north side, so
     # the booths along the wall keep their own way in).
@@ -591,7 +593,7 @@ def school_day():
 def office_flag():
     """The small flag over the offices, between two doors (the photos)."""
     with item("flag"), group((-5.275, Y1, 2.23), scale=(.56, .56, .56)):
-        flag(1.3)
+        flag(1.3, strands=150)
 
 
 def door_flyers():

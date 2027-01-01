@@ -137,6 +137,9 @@ paint = material("Eggshell wall plaster", "dedacb", 0.84, speckle=4, micro=45)
 paint_near = material("Eggshell wall plaster, near", "dedacb", 0.84, speckle=4, micro=45)
 # And for the pillars, whose light is spread further (stage.py softness).
 paint_post = material("Eggshell wall plaster, pillar", "dedacb", 0.84, speckle=4, micro=45)
+# The bulkhead over the Half Caf. Nothing but bounced light reaches its underside,
+# where the kit's navy came out black.
+navy_beam = material("Navy eggshell plaster, bulkhead", "2f3e6b", 0.7, speckle=4, micro=45)
 trim_grey = material("Grey vinyl base", "55585c", 0.6)
 cork = material("Cork", "a77d55", 0.9, speckle=60)
 bin_blue = material("Bin blue", "2f63b8", 0.4)

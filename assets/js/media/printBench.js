@@ -3,6 +3,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, softBox, standard, contact, seeded, paperTooth } from "../kit/craft.js";
 import { cardKey, signs, windowWords } from "./postcard.js";
+import { shadesOn } from "./daylight.js";
 
 export function drawWindow(ctx, seed, variant, position) {
   const { holes } = cardKey(seed);
@@ -189,6 +190,7 @@ function filePrints(parts) {
   const art = [0,1].map(i => {
     const map = canvasMap(430,468,()=>{},1.5);
     const plane = new T.Mesh(new T.PlaneGeometry(.43,.468), new T.MeshStandardMaterial({map,roughness:.84}));
+    plane.material.color.setScalar(.70);
     plane.rotation.x=-Math.PI/2;
     plane.position.set(-6.56+(i?1:-1)*.2325,0,2.57);
     return plane;
@@ -226,6 +228,16 @@ function filePrints(parts) {
         ctx.restore();
       }
       paperTooth(ctx,430,468,n,.038);
+      // The drawer above shades the back of the sheet, and the drawer's own
+      // front the near edge.
+      for (const [from,to,dark] of [[0,190,.46],[468,436,.20]]) {
+        const shade=ctx.createLinearGradient(0,from,0,to);
+        shade.addColorStop(0,`rgba(22,20,16,${dark})`);
+        shade.addColorStop(.4,`rgba(22,20,16,${dark*.42})`);
+        shade.addColorStop(1,"rgba(22,20,16,0)");
+        ctx.fillStyle=shade;
+        ctx.fillRect(0,0,430,468);
+      }
       map.needsUpdate=true;
     });
   };
@@ -237,6 +249,9 @@ export function printBench(scene,parts) {
   const updateFile=filePrints(parts);
   const map = canvasMap(408,278,()=>{},2);
   const stock = new T.Mesh(new T.PlaneGeometry(.408,.278), new T.MeshStandardMaterial({map,roughness:.83}));
+  // The live lamps are set for things that stand up. Card lying flat under
+  // them came out whiter than white.
+  stock.material.color.setScalar(.72);
   stock.name = "lab-trimmer";
   stock.rotation.x = -Math.PI/2;
   const guide = new T.Group();
@@ -249,12 +264,18 @@ export function printBench(scene,parts) {
     guide.add(part);
   }
   const shade = contact(scene,.425,.294);
-  scene.add(stock,guide);
+  // Where the card runs on past the blade, over the cabinet's top.
+  const over = new T.Group();
+  shadesOn(over,[[0,0,.0825,.139,.002,.036]],[-.2,-.3,.2,.3]);
+  // And under the raised blade.
+  const under = contact(scene,.13,.40);
+  under.position.set(-6.222,.9424,2.41);
+  scene.add(stock,guide,over);
   let last;
   return (s, pose) => {
     const p = s.proof;
     updateFile(s,pose);
-    stock.visible = shade.visible = !!p?.stock && p.cuts < 2;
+    stock.visible = shade.visible = over.visible = under.visible = !!p?.stock && p.cuts < 2;
     const key = s.seed + "/" + p.cuts;
     if (stock.visible && key !== last) {
       const ctx = map.image.getContext("2d");
@@ -267,5 +288,6 @@ export function printBench(scene,parts) {
     guide.position.x = -6.257 - .207 - pose.guide*.042 - .005;
     stock.position.set(guide.position.x+.209,.941,2.41);
     shade.position.set(stock.position.x,.939,stock.position.z);
+    over.position.set(guide.position.x+.3305,.9052,2.412);
   };
 }

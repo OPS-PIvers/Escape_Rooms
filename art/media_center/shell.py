@@ -64,6 +64,7 @@ from shared import (
     laminate,
     led,
     paint,
+    navy_beam,
     paint_near,
     paint_post,
     tiled,
@@ -91,9 +92,17 @@ OFFICE_X0 = -STUDY_Y + EAST
 
 def frame(x0, x1, head, **kw):
     """A door frame a hair inside its opening: flush with the plaster of the
-    reveal the two would flicker against each other."""
+    reveal the two would flicker against each other. The centimetre of its
+    sides that stands proud of the wall has a light chart of its own: lit
+    from its four corners, two of them down on the floor, it was a black
+    line the height of the door."""
     e = 0.0015
     door_frame(x0 + e, x1 - e, head - e, **kw)
+    # Further out than the file's rounding (0.6 mm), or the two would flicker.
+    out, zs = JAMB - e + 0.0014, (0.002, head + JAMB - e - 0.002)
+    for x, turn, xs in ((x0 - out, -pi / 2, (0.0002, 0.0082)), (x1 + out, pi / 2, (-0.0082, -0.0002))):
+        with group((x, 0, 0), rot=(0, 0, turn)):
+            panel_face(xs, zs, 0, frame_grey, name="Frame side")
 
 
 # Every height at which some wall has a corner. A wall's two ends get a point
@@ -103,7 +112,7 @@ JAMB = 0.05  # how wide a door frame's members are (props.doors.frame)
 PINS = sorted({WEST_SILL, WEST_HEAD, SILL_IN, OPEN_H, OPEN_H + 0.04, OPEN_H + JAMB, OPEN_H + 0.3, BLOCK})
 
 
-def panel_face(xs, zs, y, mat, name="Wall face", uv=None, density=31.0):
+def panel_face(xs, zs, y, mat, name="Wall face", uv=None, density=31.0, soft=0.05):
     """A flat wall face looking to -Y with points at every x and z given and
     one light chart over the whole of it. Its edges take their light from
     8 mm in: they run 3 mm into the walls they meet."""
@@ -111,18 +120,19 @@ def panel_face(xs, zs, y, mat, name="Wall face", uv=None, density=31.0):
     k = len(xs)
     faces = [(k * j + i, k * j + i + 1, k * (j + 1) + i + 1, k * (j + 1) + i) for j in range(len(zs) - 1) for i in range(k - 1)]
     o = mesh(name, verts, faces, mat, uv=uv and [uv(x, z) for z in zs for x in xs])
-    o["gridded"] = (float(k - 1), float(len(zs) - 1), density, 0.05, 0.008)
+    o["gridded"] = (float(k - 1), float(len(zs) - 1), density, soft, 0.008)
     return o
 
 
-def wall(length, holes, *, tile=False, base=True, ends=True, behind=None):
+def wall(length, holes, *, tile=False, base=True, ends=True, behind=None, soft=0.05):
     """A wall along local x from -length/2 to length/2, its room face at
     y = 0 facing -Y, solid behind. holes: (x0, x1, z0, z1). ends=False for
     one that stops against other walls: an unlit end buried in the join
     shows through it as dark specks from across the room. behind: the rooms
     on its back as (x0, x1, texels a metre). Its back is then cut where the
     partitions meet it, so the light in a room's corner starts at the corner
-    over and under a window alike."""
+    over and under a window alike. soft: how far its light is spread, more
+    where chairs standing near it leave smudges."""
     # Only expose the end grain on the reveals. A row of closed boxes
     # left buried, shadowed end faces at every join, visible as subpixel
     # black lines over the windows and doors.
@@ -158,7 +168,7 @@ def wall(length, holes, *, tile=False, base=True, ends=True, behind=None):
         ends = any(abs(abs(x) - half) < 1e-6 for x in (a, b))
         xs, zs = [a, *across, b], pinned(lo, hi) if ends else [lo, hi]
         if not tile:
-            panel_face(xs, zs, 0, paint)
+            panel_face(xs, zs, 0, paint, soft=soft)
         # The back alone. Closing the top and bottom of each piece too left
         # unlit faces on edge along every join, showing as a dotted line.
         with group((0, WALL, 0), rot=(0, 0, pi)):
@@ -432,6 +442,15 @@ def front():
         for a, b, lo, hi in local:
             if not lo:
                 frame(a, b, hi)
+                # Steel right through the wall, as the post by the window is:
+                # a leg each side (that post stands on one of them) and the
+                # head between, a hair proud of the plaster in the opening.
+                at = [x for lo2, hi2, z, _ in local if z for x in (lo2, hi2)]
+                skin, y, deep = 0.0015, (0.09 + WALL + 0.008) / 2, WALL + 0.008 - 0.09
+                for x, s in ((a, -1), (b, 1)):
+                    tall = SILL_IN if any(abs(x - w) < 1e-4 for w in at) else hi + JAMB - skin
+                    box(x + s * (JAMB / 2 - skin), y, tall / 2, JAMB, deep, tall, frame_grey, 0)
+                box((a + b) / 2, y, hi + JAMB / 2 - skin, b - a - 2 * skin, deep, JAMB, frame_grey, 0)
                 continue
             # The door's jamb is the post at this end; behind it the post is
             # filled out through the wall.
@@ -447,19 +466,19 @@ def front():
     # Door A is locked; door B stands open; the staff offices are shut.
     # The study rooms' doors open out over the main floor (their tables
     # fill the rooms); assets/js/media/view.js swings door A to 1.3.
-    hang(*DOOR_A, OPEN_H, "door-a", hinge="right", y=Y1 + 0.03, swing=1.3, into=1, m=door_walnut, closer=False)
-    hang(*DOOR_B, OPEN_H, "door-b", y=Y1 + 0.03, open_=-1.15, into=-1, m=door_walnut)
+    hang(*DOOR_A, OPEN_H, "door-a", hinge="right", y=Y1 + 0.03, swing=1.3, into=1, m=door_walnut, rose=0.009, closer=False)
+    hang(*DOOR_B, OPEN_H, "door-b", y=Y1 + 0.03, open_=-1.15, into=-1, m=door_walnut, rose=0.009)
     for k, (d0, d1) in enumerate(office_doors):
         # The office you can walk into (the second) has its own door
         # (office.py hangs its coat hooks); the game swings it open and
         # shut, in against the south wall (view.js: 1.5).
         if k == 1:
-            hang(d0, d1, OPEN_H, "door-office", y=Y1 + 0.03, swing=1.5, into=1, m=door_walnut, closer=False)
+            hang(d0, d1, OPEN_H, "door-office", y=Y1 + 0.03, swing=1.5, into=1, m=door_walnut, rose=0.009, closer=False)
             continue
         if k == 2:
-            hang(d0, d1, OPEN_H, "lab-door", hinge="right", y=Y1 + 0.03, swing=1.5, into=1, m=door_walnut, closer=False)
+            hang(d0, d1, OPEN_H, "lab-door", hinge="right", y=Y1 + 0.03, swing=1.5, into=1, m=door_walnut, rose=0.009, closer=False)
             continue
-        hang(d0, d1, OPEN_H, f"office-door-{k}", hinge="right", y=Y1 + 0.03, into=-1, m=door_walnut)
+        hang(d0, d1, OPEN_H, f"office-door-{k}", hinge="right", y=Y1 + 0.03, into=-1, m=door_walnut, rose=0.009)
     # Partitions between the rooms and the back wall.
     with item("building"):
         bounds = sorted([ROOM_A, ROOM_B, *OFFICES])
@@ -502,7 +521,7 @@ def front():
                 for a, b in runs:
                     box(x, (a + b) / 2, 0.05, 0.012, b - a, 0.1, trim_grey, 0.001)
             at = x0 + 0.012
-            for a, b in sorted((a + mid, b + mid) for a, b, lo, _ in local if lo == 0 and x0 < (a + b) / 2 + mid < x1) + [(x1 - 0.012, None)]:
+            for a, b in sorted((a + mid - JAMB, b + mid + JAMB) for a, b, lo, _ in local if lo == 0 and x0 < (a + b) / 2 + mid < x1) + [(x1 - 0.012, None)]:
                 if a - at > 0.02:
                     box((at + a) / 2, Y1 + WALL + 0.006, 0.05, a - at, 0.012, 0.1, trim_grey, 0.001)
                 at = b
@@ -609,16 +628,16 @@ def emergency_exit():
         exit_sign()
 
 
-def _wall_x(x0, x1, y, holes, faces=-1, tile=False):
+def _wall_x(x0, x1, y, holes, faces=-1, tile=False, soft=0.05):
     """A wall along plan x from x0 to x1 whose room face is at y, facing
     -Y (faces=-1, the room south of it) or +Y (faces=1). holes in plan x."""
     mid = (x0 + x1) / 2
     if faces < 0:
         with group((mid, y, 0)):
-            wall(x1 - x0, [(a - mid, b - mid, lo, hi) for a, b, lo, hi in holes], tile=tile)
+            wall(x1 - x0, [(a - mid, b - mid, lo, hi) for a, b, lo, hi in holes], tile=tile, soft=soft)
     else:
         with group((mid, y, 0), rot=(0, 0, pi)):
-            wall(x1 - x0, [(mid - b, mid - a, lo, hi) for a, b, lo, hi in holes], tile=tile)
+            wall(x1 - x0, [(mid - b, mid - a, lo, hi) for a, b, lo, hi in holes], tile=tile, soft=soft)
 
 
 def _wall_y(y0, y1, x, holes, faces=1, tile=False, ends=True):
@@ -683,7 +702,7 @@ def south():
     sx, sy = SE_OFFICE
     holes = [(*SOUTH_DOORS[0], 0, OPEN_H), (*SOUTH_DOORS[1], 0, OPEN_H), (*CONF_B_WIN, SILL_IN, OPEN_H), (*STAFF_WIN, SILL_IN, OPEN_H)]
     with item("building"):
-        _wall_x(b0, sx, PLAN_Y0, holes, faces=1)
+        _wall_x(b0, sx, PLAN_Y0, holes, faces=1, soft=0.16)
         # The corner office: its north wall (door) and west wall.
         _wall_x(sx, PLAN_X1, sy, [(*SE_DOOR, 0, OPEN_H), *((*w, SILL_IN, OPEN_H) for w in SE_WINS)], faces=1)
         # At a corner the front wall's end shows; the side wall stops behind
@@ -721,9 +740,9 @@ def south():
     # Shut, each in its frame, hinged to swing into its room (south).
     for (a, b), name in zip(SOUTH_DOORS, ("conf-b-door", "staff-door")):
         with group((0, PLAN_Y0, 0), rot=(0, 0, pi)):
-            hang(-b, -a, OPEN_H, name, y=0.03, into=1, m=door_walnut)
+            hang(-b, -a, OPEN_H, name, y=0.03, into=1, m=door_walnut, rose=0.009)
     with group((0, sy, 0), rot=(0, 0, pi)):
-        hang(-SE_DOOR[1], -SE_DOOR[0], OPEN_H, "office-door-se", y=0.03, into=1, m=door_walnut)
+        hang(-SE_DOOR[1], -SE_DOOR[0], OPEN_H, "office-door-se", y=0.03, into=1, m=door_walnut, rose=0.009)
 
 
 def half_caf_walls():
@@ -736,7 +755,9 @@ def half_caf_walls():
         _wall_y(hy0, hy1, hx0, [(m0, m1, 0, OPEN_H + 0.3)], faces=1, tile=True)
         _wall_x(hx0, hx1, hy0, [], faces=1, tile=True)
         _wall_y(SOUTH_Y, hy1 - WALL, hx1, [], faces=-1, ends=False)
-        box(hx1 + WALL / 2, (hy0 + SOUTH_Y) / 2, HEIGHT / 2, WALL, SOUTH_Y - hy0, HEIGHT, paint, 0)
+        # Past Conference Room B, in the same pieces: a plain box's edge has no
+        # points where this wall's has, and pinholes sparkled down the join.
+        _wall_y(hy0, SOUTH_Y, hx1, [], faces=-1, ends=False)
         # The corridor beyond the main doors, lit by its own panels.
         c = (m0 + m1) / 2
         box(hx0 - 3.2, c, -0.03, 6, 6, 0.04, trim_grey, 0)
@@ -745,7 +766,7 @@ def half_caf_walls():
         tiled(hx0 - 4.15, hx0 - WALL, c - 2.95, c + 2.95, HEIGHT, 2 * G, "ceiling", face=-1)
         box(hx0 - 4.2, c, HEIGHT / 2, 0.1, 6, HEIGHT, paint, 0)
         # A navy bulkhead where the Half Caf opens off the media center.
-        box((PLAN_X0 + hx1) / 2, hy1 - 0.1, HEIGHT - 0.17, hx1 - PLAN_X0 + 0.012, 0.2, 0.36, F.navy_paint, 0.004)
+        box((PLAN_X0 + hx1) / 2, hy1 - 0.1, HEIGHT - 0.17, hx1 - PLAN_X0 + 0.012, 0.2, 0.36, navy_beam, 0.004)
         for y in (c - 3, c + 3):
             box(hx0 - 3.2, y, HEIGHT / 2, 6, 0.1, HEIGHT, paint, 0)
         with group((hx0, 0, 0), rot=(0, 0, pi / 2)):

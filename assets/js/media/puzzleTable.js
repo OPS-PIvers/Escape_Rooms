@@ -67,21 +67,53 @@ export function puzzleTable(scene, parts, pivots, loader) {
     return mesh;
   }
   // Cut lines as flat ribbons lying on the board. GL lines stay a pixel
-  // wide at any distance, so from across the room they sparkled.
+  // wide at any distance, so from across the room they sparkled. A ribbon
+  // thinner than a pixel breaks into dashes, so cutLines() keeps it at least
+  // that wide and lets it pale by as much as it was widened.
   function ribbons(ends, mat, half) {
-    const out = [];
+    const out = [], away = [];
     for (let i = 0; i < ends.length; i += 6) {
       const [ax, , az, bx, , bz] = ends.slice(i, i + 6);
-      const k = half / (Math.hypot(bx - ax, bz - az) || 1);
+      const k = 1 / (Math.hypot(bx - ax, bz - az) || 1);
       const nx = (bz - az) * k, nz = (ax - bx) * k;
-      out.push(ax + nx, 0, az + nz, bx + nx, 0, bz + nz, bx - nx, 0, bz - nz,
-        ax + nx, 0, az + nz, bx - nx, 0, bz - nz, ax - nx, 0, az - nz);
+      for (const [x, z, s] of [[ax, az, 1], [bx, bz, 1], [bx, bz, -1], [ax, az, 1], [bx, bz, -1], [ax, az, -1]]) {
+        out.push(x, 0, z);
+        away.push(nx * s, 0, nz * s, half);
+      }
     }
     const geometry = new T.BufferGeometry();
     geometry.setAttribute("position", new T.Float32BufferAttribute(out, 3));
+    geometry.setAttribute("away", new T.Float32BufferAttribute(away, 4));
     const lines = new T.Mesh(geometry, mat);
     lines.raycast = () => {};
+    lines.onBeforeRender = (renderer) => {
+      drawn.value = (renderer.getRenderTarget() ?? renderer.getDrawingBufferSize(size)).height;
+    };
     return lines;
+  }
+  const size = new T.Vector2(), drawn = { value: 768 };
+  function cutLines(color, opacity) {
+    const mat = new T.MeshBasicMaterial({ side: T.DoubleSide, color, transparent: true, opacity });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.drawn = drawn;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec4 away;\nuniform float drawn;\nvarying float kept;")
+        .replace("#include <begin_vertex>", `
+          vec4 middle=modelViewMatrix*vec4(position,1.);
+          // Half a pixel at this distance, more where the line's width is
+          // seen at a slant.
+          vec3 over=normalize((modelViewMatrix*vec4(away.xyz,0.)).xyz);
+          vec3 sight=normalize(middle.xyz);
+          float slant=max(.2,length(over-sight*dot(over,sight)));
+          float pixel=-middle.z*1.3/(projectionMatrix[1][1]*drawn*slant);
+          float wide=max(away.w,pixel);
+          kept=away.w/wide;
+          vec3 transformed=position+away.xyz*wide;`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying float kept;")
+        .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.a*=kept;");
+    };
+    return mat;
   }
   function ring(points, mat, y) {
     const ends = [];
@@ -94,8 +126,8 @@ export function puzzleTable(scene, parts, pivots, loader) {
     lines.position.y = y;
     return lines;
   }
-  const seamMat = new T.MeshBasicMaterial({ side: T.DoubleSide, color: 0x15181f, transparent: true, opacity: 0.3 });
-  const rimMat = new T.MeshBasicMaterial({ side: T.DoubleSide, color: 0x24262b, transparent: true, opacity: 0.85 });
+  const seamMat = cutLines(0x15181f, 0.3);
+  const rimMat = cutLines(0x24262b, 0.85);
   const holeMat = new T.MeshBasicMaterial({ color: new T.Color("rgb(188, 185, 178)") });
 
   // A soft patch under a piece, so it sits on the table.

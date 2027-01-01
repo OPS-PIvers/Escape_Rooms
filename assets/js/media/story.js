@@ -432,8 +432,8 @@ export function looks(c, s) {
       (s.gameOpen ? "<p>The table stands open between them. There’s a little tray of game pieces inside.</p>" :
         "<p>Someone scratched a game of tic-tac-toe into the table between them. Two tiny brass hinges catch the light.</p>")],
     "caf-booth": ["A Half Caf booth", "<p>Red and white benches on both sides of a little white table, one of a row along the wall. At lunch they fill up in about forty seconds.</p>"],
-    "caf-stools": ["A counter stool", "<p>A black shell on a wire frame, one of eight. Two are pulled out, as if somebody only just got up.</p>"],
-    "cafe-counter": ["The Half Caf counter", "<p>A long white counter with eight black stools, for eating sitting high. Two coffee cups, a napkin holder and nobody.</p>"],
+    "caf-stools": ["A counter stool", "<p>A black shell on a wire frame, one of six. Two are pulled out, as if somebody only just got up.</p>"],
+    "cafe-counter": ["The Half Caf counter", "<p>A long white counter with six black stools, for eating sitting high. Two coffee cups, a napkin holder and nobody.</p>"],
     "conf-b": ["Conference Room B", "<p>Through the glass: a long table, a dozen chairs and a counter with cabinets. It’s where meetings go to be long.</p>"],
     reams: ["Copy paper", "<p>Reams of copy paper stacked by the copier, and a box of toner nobody wants to open.</p>"],
     lectern: ["The front table", "<p>Ms. Varga’s laptop is plugged into the big display, open to the same slide.</p>"],

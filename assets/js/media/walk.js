@@ -127,6 +127,7 @@ function build() {
     BC(-4.26, -2.06, 8.51, 9.25, "lab-bench"),
     // The flat file and stock added along the wall opposite the track.
     BP(-7.145, -6.025, -2.854, -2.011, "lab-flat-file"),
+    BP(-5.95, -5.86, -2.95, -2.03, "lab-flat-file"),
     BP(-8.15, -7.23, -2.452, -2.016, "lab-reams"),
     BP(-8.798, -8.322, -4.887, -4.272, "lab-bin"),
     BC(-8.24, -5.88, 8.355, 9.12, "booth-desk"),
@@ -142,7 +143,7 @@ function build() {
     BM(OFFICE.x1 - 2.75, OFFICE.x1 - 0.7, OFFICE.back - 0.65, OFFICE.back, "office-desk"),
     BM(OFFICE.x1 - 2.2, OFFICE.x1 - 0.7, 6.85, 7.5, "office-desk"),
     BM(5.25, 5.83, 6.95, 7.55, "office-desk"),
-    BM(4.96, 5.24, 7.19, 7.41, "office-bin"),
+    BM(5.42, 5.70, 6.35, 6.57, "office-bin"),
     // The circulation desk, its drawer, the copier, the Chromebook cart,
     // the returns cart, the book bin, the game shelf.
     BT(DESK_X - 0.07, DESK_X + 0.73, -3.9, 3.07, "desk"),
@@ -179,7 +180,7 @@ const solid = build();
 const ax = (ROOM_A[0] + ROOM_A[1]) / 2;
 const bx = (ROOM_B[0] + ROOM_B[1]) / 2;
 const round = [
-  ...CLASS_ROWS.flatMap((y) => CLASS_COLS.flatMap((x) => [CP(x - 0.45, y - 0.58, 0.25), CP(x + 0.45, y - 0.58, 0.25)])),
+  ...CLASS_ROWS.flatMap((y) => CLASS_COLS.flatMap((x) => [CP(x - 0.42, y - 0.42, 0.25), CP(x + 0.42, y - 0.42, 0.25)])),
   ...LOWER.flatMap(([x, y]) => [CP(x, y + 0.64, 0.25), CP(x, y - 0.64, 0.25), CP(x + 0.64, y, 0.25), CP(x - 0.64, y, 0.25)]),
   ...LOUNGE_ROWS.flatMap((y) => LOUNGE_XS.map((x) => CP(x, y, 0.37))),
   ...PRIVACY.flatMap(([x, y, right]) => [CP(x, y, 0.42), CP(x - 0.75, y - right, 0.2)]),
@@ -191,7 +192,7 @@ const round = [
   CP(HIGHTOPS[0][0] + 0.17, HIGHTOPS[0][1] - 1.26, 0.15),
   ...LUNCH_SHELVES.flatMap(([x, y, r]) => [-0.35, 0, 0.35].map((t) => CP(x + t * Math.cos(r), y + t * Math.sin(r), 0.27))),
   // The Half Caf's stools and the chairs round its two tables.
-  ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => CP(CAF[0] + 0.275 + k * 0.393, CAF[3] - 0.96, 0.21)),
+  ...[-1.34, -0.815, -0.29, 0.29, 0.815, 1.34].map((dx) => CP(CAF[0] + 1.645 + dx, CAF[3] - 0.96, 0.23)),
   ...[CAF[0] + 2.25, CAF[0] + 4.1].flatMap((x) => [-0.38, 0.38].map((dx) => CP(x + dx, -13.735, 0.25))),
   // Study Room A's round table and its chairs, Study Room B's chairs.
   CC(ax, STUDY_CY + 0.15, 0.54),
@@ -199,7 +200,7 @@ const round = [
   ...[-0.8, 0.8].flatMap((dy) => [-0.45, 0.45].map((dx) => CC(bx + dx, STUDY_CY + 0.08 + dy, 0.26))),
   CT(DESK_X + 1.0, 0.4, 0.28),
   CM(6.4, 8.15, 0.3),
-  CM(5.95, 6.52, 0.27),
+  CM(5.06, 6.98, 0.27),
   CM(4.5, 9.0, 0.17),
 ];
 // The office door: shut across its doorway, or swung in against the

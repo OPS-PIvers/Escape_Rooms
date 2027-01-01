@@ -371,7 +371,7 @@ def binder(m, w=0.27, d=0.3, h=0.042):
         box(0.004, 0, z, w - 0.008, d, 0.003, m, soft)
     box(-w / 2 + 0.002, 0, h / 2, 0.004, d, h - 0.002, m, 0.0016)
     for k, (dx, a) in enumerate(((0.012, 0.0), (0.016, 0.012), (0.013, -0.008))):
-        box(-dx + 0.004, 0, 0.0095 + 0.0108 * k, w - 0.045, d - 0.024, 0.0106, paper, 0.0006, rot=(0, 0, a))
+        box(-dx + 0.004, 0, 0.0098 + 0.0114 * k, w - 0.045, d - 0.024, 0.0112, paper, 0.0006, rot=(0, 0, a))
     # The label on the spine.
     box(-w / 2 - 0.0002, 0.03, h / 2, 0.0008, 0.15, 0.024, paper, 0)
     with group((-w / 2 - 0.0009, 0.03, h / 2), rot=(0, 0, -pi / 2)):
@@ -476,7 +476,7 @@ def desk_things():
     with group((0, 0, TOP)):
         cup(X1 - 0.2, 9.02, 0.04, 0.2, teal, black_plastic)
         cup(X1 - 0.3, 9.18, 0.038, 0.13, dad_white, sign_red)
-        cup(X1 - 0.58, 8.6, 0.042, 0.19, navy, chrome)
+        cup(X1 - 0.62, 8.74, 0.042, 0.19, navy, chrome)
     for k, (dx, y, a) in enumerate(((0.15, 8.86, 0.35), (0.17, 8.64, -0.1))):
         with group((X1 - dx, y, TOP), rot=(0, 0, -pi / 2 + a)):
             picture_frame(2 + 3 * k)
@@ -616,13 +616,14 @@ def build():
     from props.decor import backpack
     from props.seating import nesting_chair as mesh_chair
 
-    with item("office-guest-chair"), group((PEN[0] + 0.55, 6.575, 0), rot=(0, 0, pi + 0.15)):
+    # At the peninsula's end, clear of the window wall and the door's swing.
+    with item("office-guest-chair"), group((PEN[0] - 0.34, 6.98, 0), rot=(0, 0, pi / 2 - 0.14)):
         mesh_chair()
     with group((LEG[0] - 0.35, YB - 0.3, 0), rot=(0, 0, 0.4)):
         backpack("2f3a4c")
-    # The wastebasket by the peninsula, a clear liner over its rim.
+    # The wastebasket under the window, a clear liner over its rim.
     with item("office-bin"):
-        with group((PEN[0]-.3,7.3,0)):
+        with group((PEN[0]+.16,6.46,0)):
             sections = [rrect(.223 + .034 * f, .175 + .023 * f, .018 + .005 * f, 4, .002 + .305 * f)
                         for f in (0, .06, .25, .5, .75, .95, 1)]
             decor._hollow(sections, 1.04, liner, "Lined wastebasket")

@@ -803,15 +803,17 @@ def notepad(w=0.15, d=0.21):
 # ---- Doors and keypads -----------------------------------------------------
 
 
-def keypad(lit=True):
+def keypad(lit=True, digits=False):
     """A wall keypad on a +Y wall face at y = 0, centred at its own
     origin: brushed steel plate, twelve keys, a small display and a red
-    status light."""
+    status light. digits=True prints the keys."""
     box(0, -0.012, 0, 0.11, 0.024, 0.17, F.alu, 0.006)
     box(0, -0.025, 0.055, 0.08, 0.004, 0.025, F.screen_dark, 0.001)
     for r in range(4):
         for c in range(3):
             box(-0.026 + c * 0.026, -0.027, 0.02 - r * 0.026, 0.02, 0.008, 0.018, F.keycap, 0.003)
+            if digits:
+                text("123456789*0#"[r * 3 + c], -0.026 + c * 0.026, -0.0312, 0.02 - r * 0.026, 0.0125, F.copy_paper, "Sans-Bold")
     cyl(0.04, -0.026, 0.075, 0.005, 0.004, F.status_red if lit else F.keycap, rot=(pi / 2, 0, 0), n=10)
 
 

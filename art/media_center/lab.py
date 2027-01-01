@@ -5,7 +5,7 @@ The shelf is baked parked (passage clear), then rolls 1.28 m at runtime.
 """
 from math import pi
 from studio import box, cyl, ring, brass, group, item, text, light, opalescent, tube, material
-from props import finishes as F, recording, tables, shelving, museum, decor
+from props import finishes as F, recording, tables, shelving, museum, decor, workspace
 from props.emergency import red_outlet
 
 
@@ -23,8 +23,8 @@ def resting(points, floor, n=6):
 
 
 def build():
-    with item("lab-lock"), group((-5.275, 5.992, 1.22)):
-        museum.keypad()
+    with item("lab-lock"), group((-5.31, 5.992, 1.22)):
+        museum.keypad(digits=True)
     with item("lab-door"):
         box(-4.73, 6.001, 1.56, .68, .013, .18, F.poly_blue, .009)
         text("PRINT   LAB", -4.73, 5.993, 1.56, .086, F.copy_paper, "Sans-Regular")
@@ -65,6 +65,9 @@ def build():
             for i in range(3):
                 with group((0, 0, .014*i), rot=(0, 0, .05*i)):
                     museum.folder(.28, .24)
+        # Foam board for mounting prints, on edge in the gap beside the cabinet.
+        with group((.698, -.057, 0), rot=(0, 0, -pi/2)):
+            workspace.foam_boards()
     with item("lab-reams"), group((-2.23, 8.03, 0), rot=(0, 0, -pi/2)):
         shelving.ream_shelf(wood="honey")
     with item("lab-clock"), group((-2.0, 6.9, 2.05), rot=(0, 0, -pi/2)):
@@ -78,10 +81,11 @@ def build():
             box(x, 7.61, .003, .043, 2.61, .006, F.alu, .001)
         box(-5.15, 7.61, 2.242, .36, 2.65, .084, F.honey, .006)
         box(-4.97, 7.61, 2.232, .01, 2.59, .018, brass)
-        for y in (6.34, 8.9):
-            box(-5.155, y, 1.10, .35, .05, 2.2, F.honey, .004)
+        # The far stile carries the drive's plate, so it is wide enough for it.
+        for y, wide in ((6.34, .05), (8.9, .128)):
+            box(-5.155, y, 1.10, .35, wide, 2.2, F.honey, .004)
         with group((-4.976, 8.9, 1.21), rot=(0, 0, pi/2)):
-            box(0, -.015, 0, .125, .036, .205, F.black_plastic, .008)
+            box(0, -.015, 0, .118, .036, .205, F.black_plastic, .008)
             cyl(0, -.043, 0, .056, .024, brass, rot=recording.face)
             ring(0, -.057, 0, .042, .003, F.alu, rot=recording.face)
             box(0, -.056, 0, .031, .004, .031, F.rubber)
