@@ -981,7 +981,15 @@
     "state": {
      "bookcaseOpen": false
     }
-   }
+   },
+   {"name": "yard-start", "x": 0, "z": 4.52, "yaw": 0, "pitch": -0.05, "outside": true},
+   {"name": "yard-sunrise", "x": 0, "z": 2.2, "yaw": -0.47, "pitch": 0.06, "outside": true},
+   {"name": "yard-north-east", "x": -2, "z": 2.2, "yaw": 0.45, "pitch": 0.05, "outside": true},
+   {"name": "yard-east", "x": -4.4, "z": -1.5, "yaw": 1.4, "pitch": 0.05, "outside": true},
+   {"name": "yard-west", "x": 4.4, "z": -1.5, "yaw": -1.4, "pitch": 0.05, "outside": true},
+   {"name": "yard-south-east", "x": -4.6, "z": -4.6, "yaw": 2.2, "pitch": 0.06, "outside": true},
+   {"name": "yard-south-west", "x": 4.6, "z": -4.6, "yaw": -2.2, "pitch": 0.06, "outside": true},
+   {"name": "yard-trees", "x": -4.6, "z": -1.5, "yaw": -0.95, "pitch": 0.12, "outside": true}
   ]
  },
  "second_copy": {
@@ -1731,7 +1739,10 @@
      "fitted": true,
      "signal": "beam"
     }
-   }
+   },
+   {"name": "gallery-light", "x": 0.6, "z": 8.6, "yaw": -2.3, "pitch": 0.2, "state": {"aligned": true, "fitted": true, "signal": "beam"}},
+   {"name": "gallery-east", "x": 0, "z": 8.4, "yaw": 2.2, "pitch": 0, "state": {"aligned": true, "fitted": true, "signal": "beam"}},
+   {"name": "gallery-down", "x": 0, "z": 8.6, "yaw": 3.1, "pitch": -0.7, "state": {"aligned": true, "fitted": true, "signal": "beam"}}
   ]
  }
 }
