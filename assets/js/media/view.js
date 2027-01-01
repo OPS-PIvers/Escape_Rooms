@@ -682,6 +682,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   function look(dx, dy) {
     clearView();
+    if (extra?.look(dx, dy)) return;
     player.yaw += dx * (zoom ? 0.55 : 1);
     player.pitch = clamp(player.pitch - dy * (zoom ? 0.55 : 1), -1.495, 1.41);
     previewUntil = performance.now() + 138;
@@ -792,6 +793,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (!active()) return;
     clearView();
     orient();
+    if (extra?.examine(x, y)) return;
     const hit = target(x,y);
     if (!hit) return;
     if (!hit.near) return toast("Out of reach.");
@@ -892,6 +894,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   window.addEventListener("keydown", (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Space" && e.target.tagName === "BUTTON") return;
+    if (!e.repeat && extra?.key(e.code)) return e.preventDefault();
     if (e.code in actions) {
       e.preventDefault();
       if (!e.repeat) actions[e.code]();
@@ -1050,7 +1053,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // Let a paused examination reveal changes on the physical object.
     if (!active() && !anim && !dirty && settled) return;
     const walking = active() && (updateMovement() || lookInput.dragging());
-    const moving = walking || anim;
+    if (active()) orient();
+    const moving = walking || anim || !!(active() && extra?.step(Math.min(elapsed, .12), now));
     hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
     if (moving) {
       dirty = true;
@@ -1085,7 +1089,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     light();
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
     live.update(s, pose, minutes());
-    const caption = rest && captions && active() ? describe() : "";
+    const caption = rest && captions && active() && !extra?.label() ? describe() : "";
     if (prompt.textContent !== caption) prompt.textContent = caption;
     prompt.hidden = !caption;
     renderer.render(scene, camera);
@@ -1118,6 +1122,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   function mark() {
     dirty = true;
   }
+  // Things carried by hand (kit/things.js) join in here. Room Maker, which
+  // opens this same view, leaves it out.
+  let extra = null;
+  function extend(more) {
+    extra = more;
+    dirty = true;
+  }
   // For tests and screenshots: stand somewhere and look.
   function teleport(x, z, yaw = 0, pitch = 0, crouch = false) {
     Object.assign(player, { x, z, yaw, pitch, crouch });
@@ -1129,6 +1140,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     apply,
     settle: settleInput,
     mark,
+    extend,
+    model,
     radio,
     examine,
     labels,

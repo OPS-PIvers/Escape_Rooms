@@ -4,6 +4,8 @@ import { explain } from "./kit/explain.js";
 import { loadMessage } from "./kit/steady.js";
 import { scoreCode, scorePanel } from "./kit/scoreCode.js";
 import { createView } from "./archiveView.js";
+import { carry } from "./kit/things.js";
+import { FILE, balance, dress, fixtures, list, trueWeight } from "./archiveThings.js";
 import {
   newGame,
   readGame,
@@ -126,6 +128,7 @@ const crew = [
 const epilogue =
   "The twelve were written off as drowned so the Mercantile Line could claim the Argosy lost with all hands. Lloyd’s were to pay £84,000 at noon on the twentieth, for a ship lying half a mile away with HALCYON wet on her bow. The wages the crew were owed went into the case Hale carries to Calais.";
 let room,
+  hands,
   roll = readRoll(),
   s,
   c,
@@ -152,7 +155,7 @@ function save() {
 function toast(text) {
   clearTimeout(timer);
   $("#toast").textContent = text;
-  if (text) timer = setTimeout(() => ($("#toast").textContent = ""), 3500);
+  if (text) timer = setTimeout(() => ($("#toast").textContent = ""), Math.max(3500, text.length * 55));
 }
 // Any page can be read aloud, at the speed set in the pause menu.
 const voice = readAloud("escape-rooms", { before: hush });
@@ -1414,7 +1417,7 @@ function pause() {
     action("Cancel", pause);
   });
   // Resume and the rest stay above the settings, in sight on a short screen.
-  article.append(picture, lookSetting(() => sound("switch")), voice.setting(() => sound("switch")));
+  article.append(hands.report(), picture, lookSetting(() => sound("switch")), voice.setting(() => sound("switch")));
   paint();
   if (!document.getElementById("room-assets"))
     article.insertAdjacentHTML(
@@ -1481,6 +1484,8 @@ function complete() {
       ending[1] +=
         " The Lloyd’s settlement goes with you. Someone at the underwriters will want to see it before noon.";
   }
+  if (s.weighed)
+    ending[1] += " You also tell them what the sample bar really weighs. The machine parts were never worth a penny.";
   const id = whole ? "all" : s.sent ? "sent" : s.items.includes("register") ? "copy" : "empty";
   // An ending counts only if it beat the dawn.
   if (!s.untimed && !roll.endings.includes(id)) roll.endings.push(id);
@@ -1933,6 +1938,18 @@ function begin(state) {
   s = state;
   c = makeCase(s.seed, s.edition);
   docs = documents(c);
+  docs.blotter = [
+    "The blotter, in the mirror",
+    '<p class="hand">The sample must never go on the scales. &nbsp; H.H.</p><p>It is Mr Hale’s writing. The only sample in the office is the bar of gunmetal he shows the insurers. There is a balance on top of the filing cabinet. Its brass weights have wandered off around the office.</p>',
+    "paper",
+  ];
+  docs.sample = [
+    "Seven pounds, it says",
+    "<p>The bar is stamped <b>7 LB</b>. The scales say <b>" +
+      trueWeight(s) +
+      " LB</b>.</p><p>It isn’t gunmetal at all. It is something cheap and light with a yellow skin. The insurers paid for a hold full of this. Harry Brooks said the crates rang hollow.</p><p>That is one more thing Hale can’t explain.</p>",
+    "paper",
+  ];
   const decoy = decoys(c, s.seed);
   views = sights(c, decoy);
   // A brand-new case takes the chosen length of night.
@@ -1960,6 +1977,7 @@ function begin(state) {
   document.body.classList.remove("menu");
   $("#audio").setAttribute("aria-pressed", String(startSound()));
   room.apply(s, c);
+  hands.load(s);
   room.decoy(decoy);
   $("#room").focus({ preventScroll: true });
   $("#basics").classList.remove("fade");
@@ -2113,7 +2131,37 @@ async function load() {
       journal,
       save,
     });
-    window.archive = { room, state: () => s };
+    const scales = balance();
+    hands = await carry({
+      view: room,
+      model: room.model,
+      file: FILE,
+      list,
+      dress,
+      sockets: scales.sockets,
+      fixtures: fixtures(),
+      save,
+      sound,
+      toast,
+      voice,
+      verb: (held, hit) => (held === "blotter" && hit.thing === "mirror" ? "Hold the blotter up to the mirror" : ""),
+      use(held, hit) {
+        if (held === "blotter" && hit.thing === "mirror") return note("blotter"), true;
+        if (hit.name !== "scale") return false;
+        if (!held) toast(scales.say(s));
+        return !held;
+      },
+      moved(id, from, to) {
+        if (to?.in && scales.weighed(s) && !s.weighed) {
+          s.weighed = true;
+          setTimeout(() => !dialog.open && note("sample"), 1300);
+        }
+      },
+      step: (state, dt, now, api) => scales.step(state, dt, matchMedia("(prefers-reduced-motion: reduce)").matches, api),
+    });
+    scales.mount(hands);
+    room.extend(hands);
+    window.archive = { room, state: () => s, hands, scales };
     ready = true;
     meter.classList.remove("busy");
     meter.style.setProperty("--done", "100%");

@@ -115,6 +115,7 @@ export function sound(s){
       burst(620,.34,.12);tone(230,.13,.13,.32,"triangle",86);burst(1500,.05,.18,.32);
     }else if(id==="success"){
       [392,587,784].forEach((f,i)=>tone(f,.56,.12,i*.095));
+    }else if(id==="put"){burst(420,.09,.24);tone(148,.09,.16,.004)
     }else if(id==="error")tone(157,.29,.12,0,"triangle",94);
     else if(id==="drop")tone(570,.138,.15,0,"sine",1340);
     else if(id==="step"){tone(92+Math.random()*16,.1,.1,0,"sine",48);burst(520+Math.random()*350,.07,.09,.004,"bandpass",1.1);burst(2600,.03,.025,.03+Math.random()*.02)}

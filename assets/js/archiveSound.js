@@ -245,6 +245,10 @@ export function sound(kind, number) {
       note(0.046, 1921, 0.29, 0.02);
       burst(0.02, 1300, 0.1, 0.082);
       break;
+    case "put":
+      burst(0, 420, 0.09, 0.2);
+      note(0.004, 148, 0.09, 0.07, 0.7);
+      break;
     case "end":
       ramp(motor.gain, 0, 0.85);
       ramp(surf.gain, 0.018, 1.53);

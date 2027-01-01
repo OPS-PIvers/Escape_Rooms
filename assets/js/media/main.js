@@ -13,6 +13,8 @@ import { cardKey, signs, emblems, messageRows } from "./postcard.js";
 import { calls, nextCall } from "./radio.js";
 import { records, bundles, edition, newProof, proofCase, resolution, replies, dispositionNames, instructions, cue } from "./proof.js";
 import { lookSetting } from "../kit/look.js";
+import { carry } from "../kit/things.js";
+import * as Things from "./things.js";
 import { readAloud, textOf } from "../kit/readAloud.js";
 import { explain } from "../kit/explain.js";
 import { loadMessage } from "../kit/steady.js";
@@ -30,7 +32,7 @@ const $ = (s) => document.querySelector(s);
 const dialog = $("dialog"),
   article = $("article");
 const enter = $("#enter");
-let sideB, league, room,
+let sideB, league, room, hands,
   s,
   c,
   docs,
@@ -49,7 +51,7 @@ function save() {
 function toast(text) {
   clearTimeout(timer);
   $("#toast").textContent = text;
-  if (text) timer = setTimeout(() => ($("#toast").textContent = ""), 3800);
+  if (text) timer = setTimeout(() => ($("#toast").textContent = ""), Math.max(3800, text.length * 55));
 }
 // Any page can be read aloud, at the speed set in the pause menu.
 const voice = readAloud("escape-rooms", { before: hush });
@@ -2113,7 +2115,7 @@ function pause() {
   }
   label();
   // Resume and the rest stay above the settings, in sight on a short screen.
-  article.append(picture, lookSetting(() => sound("click")), voice.setting(() => sound("click")));
+  article.append(hands.report(), picture, lookSetting(() => sound("click")), voice.setting(() => sound("click")));
   paint();
   menuLink();
 }
@@ -2367,6 +2369,8 @@ function finale(kind) {
         "<p>When the bell rings, she’s typing <i>Jess Moreno</i> into her phone, and for once nobody in the media center notices the bell at all.</p>";
   }
   const index = endings.findIndex(([k]) => k === kind);
+  if (s.shadowRead && kind !== "wrong")
+    text += "<p>You show her the tin sculpture in Study B, with the lantern where you left it. She looks at the three letters on the wall. “I helped her carry that in,” she says. “She told me it was called <i>Filing</i>.”</p>";
   closing(kind, endings[index][1], arrive + text);
 }
 function begin(state) {
@@ -2392,6 +2396,7 @@ function begin(state) {
   document.body.classList.remove("menu");
   $("#audio").setAttribute("aria-pressed", String(startSound()));
   room.apply(s, c);
+  hands.load(s);
   $("#room").focus({ preventScroll: true });
   $("#basics").classList.remove("fade");
   clearTimeout(basicsTimer);
@@ -2616,7 +2621,17 @@ async function load() {
     // canvas doesn't wait for a font the way a page does.
     await Promise.all(["", "italic ", "bold "].map((style) => document.fonts.load(style + "30px Georgia"))).catch(() => {});
     room = await createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, torch, minutes: () => START + minutes() });
-    window.media = { room, state: () => s, case: () => c, interact, begin };
+    const sculpture = () => {
+      learn("sculpture");
+      sound("paper");
+      show(...Things.sculptureLook(s), "paper look");
+      action("Done", dismiss);
+    };
+    const puzzle = Things.puzzle({ room, sound, toast, look: sculpture });
+    hands = await carry({ view: room, model: room.model, file: Things.FILE, ...Things, ...puzzle, save, sound, toast, voice });
+    puzzle.mount(hands);
+    room.extend(hands);
+    window.media = { room, state: () => s, case: () => c, interact, begin, hands };
     ready = true;
     meter.classList.remove("busy");
     meter.style.setProperty("--done", "100%");

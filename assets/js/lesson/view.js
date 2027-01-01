@@ -418,6 +418,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const toggleTorch = () => setTorch(!torchOn);
   function look(dx, dy) {
     clearView();
+    if (extra?.look(dx, dy)) return;
     player.yaw += dx * (zoom ? 0.55 : 1);
     player.pitch = clamp(player.pitch - dy * (zoom ? 0.55 : 1), -1.495, 1.41);
     previewUntil = performance.now() + 138;
@@ -446,6 +447,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       orient();
       return yard.use(camera, x, y);
     }
+    orient();
+    if (extra?.examine(x, y)) return;
     const result = pick(x, y);
     if (!result) return;
     const { hit, reachable } = result;
@@ -613,6 +616,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   window.addEventListener("keydown", (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Space" && e.target.tagName === "BUTTON") return;
+    if (!outside && !e.repeat && extra?.key(e.code)) return e.preventDefault();
     if (outside) {
       if (["KeyG", "KeyJ", "KeyF"].includes(e.code)) return;
       if (["Space", "Escape"].includes(e.code)) {
@@ -755,7 +759,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   window.addEventListener("resize", resetFocus);
   function updateFocus() {
     const result = outside ? yard.pick(camera) : pick();
-    const text = outside ? result?.label || "" : result?.reachable ? verb(result.hit.object.name, s) : "";
+    const text = outside ? result?.label || "" : extra?.label() ? "" : result?.reachable ? verb(result.hit.object.name, s) : "";
     $("#reticle").classList.toggle("within", !!text);
     focus.textContent = text;
     focus.hidden = !text;
@@ -867,7 +871,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const facingBoard = -Math.cos(player.yaw) < -0.5 && Math.abs(player.pitch) < 0.7;
     const ghost = torchOn && player.z < 1.2 && facingBoard ? 0.85 : 0;
     if (!outside) live.ghostLight(ghost);
-    const moving = walking || anim || !!player.mantle;
+    if (!outside && active()) orient();
+    const carrying = !outside && active() && !!extra?.step(dt, now);
+    const moving = walking || anim || !!player.mantle || carrying;
     hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
     if (paused || moving || dirty) {
       if (!refocus) resetFocus();
@@ -937,6 +943,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   function mark() {
     dirty = true;
   }
+  // Things carried by hand (kit/things.js) join in here. Room Maker, which
+  // opens this same view, leaves it out.
+  let extra = null;
+  function extend(more) {
+    extra = more;
+    dirty = true;
+  }
   // For tests and screenshots: stand somewhere and look.
   function teleport(x, z, feet = 0, yaw = 0, pitch = 0) {
     Object.assign(player, { x, z, feet, yaw, pitch, ladder: null, mantle: null });
@@ -965,6 +978,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     setDown,
     books,
     teleport,
+    extend,
+    model,
     get player() {
       return player;
     },

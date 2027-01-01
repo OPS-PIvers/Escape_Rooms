@@ -3,6 +3,8 @@ import {newWatch,makeCase,key,restore,watchTime,watchMinutes,flashing} from "./c
 import {lines} from "./voice.js";
 import {move,clamp} from "./walk.js";
 import {hands,stands,rig} from "./hands.js";
+import {carry} from "../kit/things.js";
+import * as Things from "./things.js";
 import * as T from "../../vendor/three.module.min.js";
 import {bindLook} from "../kit/look.js";
 import {sound} from "./audio.js";
@@ -57,7 +59,7 @@ function restart(){
   location.reload();
 }
 const audio=sound(s);
-function game(w){
+async function game(w){
   const p=s.position;
   if(Math.abs(p.x)>3.8||p.z < -3.21||p.z>(s.signal?10:s.aligned?7.3:3.4)){
     Object.assign(p,newWatch(s.seed).position);
@@ -65,7 +67,8 @@ function game(w){
   const keys=new Set();
   let lookInput=null,pad=null,dx=0,dz=0,eye=s.crouch?1.02:1.658;
   let distance=0,foot=0,spot=null,wasMoving=false,lastSave=0,viewKey="";
-  const controls=panels({s,c,lesson,save,audio,release,toast,invalidate:w.invalidate,quality:w.quality,restart,caption,flash:answer=>{shown_=answer;shownAt=performance.now()},farewell,focus:point=>{spot=point}});
+  let carrying=null;
+  const controls=panels({misplaced:()=>carrying?.report(),s,c,lesson,save,audio,release,toast,invalidate:w.invalidate,quality:w.quality,restart,caption,flash:answer=>{shown_=answer;shownAt=performance.now()},farewell,focus:point=>{spot=point}});
   // The six flashes of an answer, as the lamp in Projection shows them.
   let shown_="",shownAt=-1e5;
   function release(){
@@ -133,6 +136,8 @@ function game(w){
   }
   const reach=h=>h.distance<=(h.id==="window"?3.2:2.56);
   function use(x,y){
+    pose();
+    if(carrying?.examine(x,y)){w.invalidate();return}
     const h=target(x,y);
     if(!h){toast("Aim at a nearby object.",1400);return}
     if(!reach(h)){toast("Move closer to "+names[h.id].toLowerCase()+".",1900);return}
@@ -233,6 +238,7 @@ function game(w){
       return;
     }
     if(k==="Space"&&e.target.tagName==="BUTTON")return;
+    if(!e.repeat&&carrying?.key(k)){e.preventDefault();return}
     if(actions[k]){
       e.preventDefault();
       if(!e.repeat)act(actions[k]);
@@ -253,6 +259,7 @@ function game(w){
   });
   // turn and tilt arrive in radians from the shared look standard (kit/look.js).
   function look(turn,tilt){
+    if(carrying?.look(turn,tilt))return;
     const k=zoom?.476:1;
     p.yaw+=turn*k;p.pitch=clamp(p.pitch-tilt*k,-1.45,1.41);
     w.invalidate();
@@ -326,6 +333,7 @@ function game(w){
     }else viewKey="";
     const changing=w.animate(s,smooth?dt:10);
     const moving=!paused&&walk(dt);
+    if(!paused){pose();if(carrying?.step(dt,now))w.invalidate()}
     if(view.moving||view.away&&!controls.active())w.invalidate();
     const goal=s.crouch?1.02:1.658;
     eye=smooth?eye+(goal-eye)*Math.min(1,dt*13):goal;
@@ -350,7 +358,7 @@ function game(w){
     if(w.busy())return;
     pose(Math.min(dt,(now-lastDraw)/1000));
     if(!paused&&now>nextHover){
-      const h=target(),ok=h&&reach(h);
+      const h=carrying?.label()?null:target(),ok=h&&reach(h);
       $("aim").classList.toggle("live",!!ok);
       $("target").textContent=ok?names[h.id]:"";
       nextHover=now+95;
@@ -368,7 +376,12 @@ function game(w){
     refresh(){w.animate(s,10);hud();w.invalidate()},
     mark:w.invalidate,quality:w.quality,
   };
-  window.afterlight={room,world:w,state:()=>s,case:()=>c};
+  // Things carried by hand (kit/things.js).
+  const puzzle=Things.puzzle({world:w,play:audio.play,toast});
+  carrying=await carry({view:{scene:w.scene,camera:w.camera,renderer:w.renderer,player:p,mark:w.invalidate},model:w,file:Things.FILE,...Things,...puzzle,save,sound:audio.play,toast,voice:controls.voice});
+  puzzle.mount(carrying,s);
+  carrying.load(s);
+  window.afterlight={hands:carrying,room,world:w,state:()=>s,case:()=>c};
   w.animate(s,10);move(p,w.motion);pose();w.draw(0);
   requestAnimationFrame(frame);
   start.disabled=false;start.style.removeProperty("--done");

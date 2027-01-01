@@ -18,6 +18,13 @@ uniform sampler2D harbour;
 uniform float lamp;
 uniform vec3 lampTint;
 uniform float torch;
+uniform vec4 carriedAt;
+uniform vec3 carriedTint;
+#ifdef THING
+uniform vec4 here;
+uniform vec3 keyed;
+varying vec3 axis;
+#endif
 varying vec4 paint;
 varying vec4 coat;
 varying vec4 baked;
@@ -36,6 +43,9 @@ void main(){
  #endif
  light*=3.26923;
  light*=light;
+ #ifdef THING
+ light=here*min(1.15,1.45*pow(baked.g*3.26923,2.))*mix(.3,1.2,pow(.5+.5*dot(normalize(axis),keyed),1.25));
+ #endif
  vec3 albedo=paint.rgb;
  vec3 sky=vec3(.26,.19,.12);
  if(paint.a>.5&&paint.a<2.5)albedo*=texture2D(patterns,coords.xy).rgb;
@@ -51,6 +61,11 @@ void main(){
  if(torch>.0){
     vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
     c+=albedo*smoothstep(.832,.982,dot(v,forward))*.77;
+ }
+ if(carriedAt.w>0.){
+    vec3 toGlow=carriedAt.xyz-at;
+    float far2=dot(toGlow,toGlow);
+    c+=albedo*carriedTint*carriedAt.w*.6/(.12+far2)*smoothstep(36.,4.,far2)*smoothstep(0.,.02,far2);
  }
  /* roomFinish */
  gl_FragColor=vec4(sqrt(clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),.0,1.)),1.);
@@ -95,6 +110,12 @@ uniform vec3 lampTint;
 uniform float torch;
 uniform float seconds;
 uniform float exposure;
+uniform vec4 carriedAt;
+uniform vec3 carriedTint;
+#ifdef THING
+uniform vec4 here;
+uniform vec3 keyed;
+#endif
 varying vec4 paint;
 varying vec4 coat;
 varying vec4 baked;
@@ -249,6 +270,14 @@ void main(){
   #endif
   illumination*=3.26923;
   illumination*=illumination;
+  #ifdef THING
+  // Something carried by hand (kit/things.js): its bake holds only how open
+  // each spot is, and here is the light of the place it is in now.
+  // keyed is the side the light comes from, so round things look round.
+  float open_=min(1.15,1.45*pow(baked.g*3.26923,2.));
+  float turnedTo=pow(.5+.5*dot(n,keyed),1.25);
+  illumination=here*open_*mix(.3,1.2,turnedTo);
+  #endif
   vec3 light=STANDING(illumination.rgb)+lampNow*illumination.a*lampTint;
   vec3 albedo=paint.rgb;
   if(kind>.5&&kind<2.5){
@@ -428,6 +457,12 @@ void main(){
   #endif
   vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
   light+=vec3(1.,.932,.757)*(torch*TORCH_BEAM(dot(v,forward),dot(n,v),d*d));
+  // A lamp that is carried about: where it is, and how strong (off at 0).
+  if(carriedAt.w>0.){
+    vec3 toGlow=carriedAt.xyz-at;
+    float far2=dot(toGlow,toGlow);
+    light+=carriedTint*carriedAt.w*(.12+.88*max(0.,dot(n,toGlow)/sqrt(far2+1e-4)))/(.12+far2)*smoothstep(36.,4.,far2)*smoothstep(0.,.02,far2);
+  }
   if(kind>4.5&&kind<5.5)albedo*=vec3(.21,.21,.29);
   vec3 c=albedo*light;
   /* roomSurface */
@@ -466,6 +501,10 @@ void main(){
     s+=vec3(.38,.61,1.)*3.1*spec(v,n,vec3(.07,2.25,-2.975),shine*.42);
     #endif
     }
+    #ifdef THING
+    // Polished brass mirrors the dark side of a room as well as the bright.
+    s*=mix(1.,open_*mix(.16,1.35,turnedTo*turnedTo),.35+.65*metal);
+    #endif
     c=c*(1.-metal*.87)+s*base;
   }
   if(kind>6.5){
@@ -684,6 +723,8 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
     torch: { value: 0 },
     seconds: { value: 0 },
     exposure: { value: 0.79 },
+    carriedAt: { value: new T.Vector4() },
+    carriedTint: { value: new T.Vector3(1, 0.86, 0.66) },
     roomReflection: { value: probe },
     ...options.uniforms,
   };
@@ -692,7 +733,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   // glow with it; kind 6.4 is a battery light that glows while it is out.
   // A room may supply roomLights() for local highlights and reflections.
   // The default shader, moving preview and geometry streams stay shared.
-  function surface(fragmentShader, side) {
+  function surface(fragmentShader, side, extra) {
     return new T.ShaderMaterial({
       vertexShader: surfaceVertex,
       fragmentShader: fragmentShader
@@ -703,9 +744,9 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
         .replace("/* roomSurface */", () => options.surface ?? "")
         // The last word on a pixel's colour `c`, in both shaders.
         .replace("/* roomFinish */", () => options.finish ?? ""),
-      uniforms,
+      uniforms: extra ? { ...uniforms, ...extra } : uniforms,
       side,
-      defines: { ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}), ...(options.outside === false ? { NO_OUTSIDE: 1 } : {}), ...(options.fineLight ? { FINE_LIGHT: 1 } : {}) },
+      defines: { ...(extra ? { THING: 1 } : {}), ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}), ...(options.outside === false ? { NO_OUTSIDE: 1 } : {}), ...(options.fineLight ? { FINE_LIGHT: 1 } : {}) },
     });
   }
   const material = surface(surfaceFragment, T.FrontSide);
@@ -779,5 +820,27 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
       );
     }
   }
-  return { parts, uniforms, harbour, preview, meshes, quick: fast, grounds: data.grounds ?? [] };
+  // The things a player can carry (art/things), each a mesh about its own
+  // origin, lit by its `here`: the light of wherever it is.
+  async function things(path) {
+    const { data, take } = await decodeSet(path);
+    data.grains = data.palette.map((row) => options.grain?.(row) ?? grainOf(row));
+    const out = {};
+    for (const row of data.meshes) {
+      const holder = new T.Group();
+      addGeometry(row, take, data, null, holder);
+      const mesh = holder.children[0];
+      const g = mesh.geometry;
+      const mid = g.boundingBox.getCenter(new T.Vector3());
+      g.translate(-1.2 * Math.round(mid.x / 1.2), 0, -1.2 * Math.round(mid.z / 1.2));
+      g.computeBoundingBox();
+      g.computeBoundingSphere();
+      const here = { value: new T.Vector4(0.5, 0.5, 0.5, 0) };
+      mesh.material = surface(surfaceFragment, T.DoubleSide, { here, keyed: { value: new T.Vector3(0.3, 0.84, 0.45).normalize() } });
+      mesh.userData.here = here.value;
+      out[mesh.name.replace("thing-", "")] = mesh;
+    }
+    return out;
+  }
+  return { parts, uniforms, harbour, preview, meshes, quick: fast, things, fineLight: !!options.fineLight, grounds: data.grounds ?? [] };
 }

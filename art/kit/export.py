@@ -120,7 +120,7 @@ class Atlas:
             else:
                 lm[ix] = np.rint((place * (w - 1, h - 1) + (x, y + 1)) * 2 + 1)
             self.locations.append((x, y + 1))
-        self.height = y + row
+        self.height = max(1, y + row)
         samples = []
         for (w, h), a, b, c, n, _, _, place, _ in self.charts:
             us = np.linspace(0.001, 0.999, w, dtype="f4")
@@ -137,7 +137,8 @@ class Atlas:
                 facing = laid(n, b, c, us, vs)
                 points[:, :, 3:] = facing / np.maximum(1e-6, np.linalg.norm(facing, axis=2))[..., None]
             samples.append(points.reshape(-1, 6))
-        return np.concatenate(samples)
+        # Things to carry (art/things) have no light charts at all.
+        return np.concatenate(samples) if samples else np.zeros((0, 6), "f4")
 
     def paint(self, illumination):
         lights = []
