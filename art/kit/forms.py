@@ -4,6 +4,7 @@ thickened curved sheets (moulded seats, chair backs, cloth, bins).
     loft(sections, m)        closed rings, same count each, capped ends
     sheet(grid, thick, m)    an open surface grid thickened into a solid
     rrect(w, d, r)           a rounded rectangle as a ring of points
+    routed(outer, inner, t, m)  a board with an opening cut through it
 
 Points are (x, y, z) in the current group(). Winding is fixed so faces
 point out whichever way the rows and columns run."""
@@ -135,6 +136,39 @@ def sheet(grid, thick, m, smooth=True, name="Sheet", *, facing=None, round_edge=
             faces.append((p[t], p[t + 1], q[t + 1], q[t]))
     _orient(verts, faces)
     return mesh(name, verts, faces, m, smooth)
+
+
+def routed(outer, inner, thick, m, ease=0.003, name="Routed board", uv=None):
+    """An upright board in the y-z plane, `thick` along x about x = 0, with an
+    opening cut clean through it. outer, inner: rings of (y, z), the same
+    count and both the same way round. All its edges are eased over by
+    `ease`. uv(y, z) lays a timber's grain on it."""
+    n, half = len(outer), thick / 2
+
+    def out_of(ring, i):
+        (ay, az), (by, bz) = ring[i - 1], ring[(i + 1) % n]
+        d = Vector((0, bz - az, ay - by))
+        return d.normalized()
+
+    # Round the board's section: over its front face, its outside, its back
+    # and through the opening. (ring, across the board, let in from the edge)
+    walk = [(inner, -half, -ease, 0), (outer, -half, ease, 0), (outer, -half + ease, 0, 1), (outer, half - ease, 0, 1),
+            (outer, half, ease, 0), (inner, half, -ease, 0), (inner, half - ease, 0, -1), (inner, -half + ease, 0, -1)]
+    verts, normals, uvs, faces = [], [], [], []
+    for ring, x, let, side in walk:
+        for i, (y, z) in enumerate(ring):
+            d = out_of(ring, i)
+            verts.append((x, y - d.y * let, z - d.z * let))
+            normals.append(tuple(d * side) if side else (1.0 if x > 0 else -1.0, 0.0, 0.0))
+            uvs.append(uv(y, z) if uv else (0.0, 0.0))
+    k = len(walk)
+    for a in range(k):
+        b = (a + 1) % k
+        faces += [(a * n + i, a * n + (i + 1) % n, b * n + (i + 1) % n, b * n + i) for i in range(n)]
+    _orient(verts, faces)
+    o = mesh(name, verts, faces, m, True, uv=uvs if uv else None)
+    o.data.normals_split_custom_set_from_vertices(normals)
+    return o
 
 
 def _orient(verts, faces):

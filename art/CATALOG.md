@@ -48,7 +48,7 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Enamel pendant, barn lantern | `reading.enamel_pendant(drop, r, rod)`, `reading.barn_lantern(drop, paint)` | Hang from the origin. Add the light yourself. Use a dark `paint` when the light is inside the globe |
 | Shelf of books with no title twice | `books.books(..., once=True)` | `book(variant=n)` picks one title. Pass one list to every shelf of a case, or `once=[]` to `shelving.bookcase`, to keep copies apart from shelf to shelf too |
 | Pile of big books lying flat | `books.flat(x, count, depth, rng, titles)` | `titles` letters them in gilt from the bottom up on rounded spines, and tools the top cover |
-| Wall flag | `decor.flag(..., stars=50)` | `stars=48` for 1912 to 1959 |
+| Wall flag | `decor.flag(..., stars=50, strands=0)` | `stars=48` for 1912 to 1959; `strands=150` cuts the fringe into hanging threads |
 | Open book, cushion, blanket, rolled map, tied magazines, carton | `reading.*` | Origin on the surface they lie on. `page_height(t, thick)` gives the curve of the page for live print |
 | Wooden chair | `seating.school_chair(seat=0.45, wood="honey")` | Set the seat height to suit the work surface |
 
@@ -169,7 +169,7 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 |---|---|---|---|
 | Boxy club armchair | `seating.py::club_chair(m, seat)` | origin, front toward −Y | square arms, taller back, grey vinyl seat over a dark deck; red unless given other cloths |
 | Upholstered tub armchair | `seating.py::lounge_chair(m, cushion)` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion; navy unless given other cloths |
-| Faceted wing armchair | `seating.py::wing_chair(m)` | origin, front toward −Y | one cloth to the floor, tapering sides, a back whose corners open into wings; `F.chair_navy`, `F.chair_ash`. `_upholster()` rolls the corners of any stuffed shape made of flat panels |
+| Faceted wing armchair | `seating.py::wing_chair(m)` | origin, front toward −Y | one cloth to the floor, tapering sides, a back whose corners open into wings; `F.chair_navy`, `F.chair_ash`. Built with `upholstery.stuffed()` |
 | High-back privacy chair | `seating.py::high_back_chair` | origin, front toward −Y | navy wrap whose wings fall straight to the arms, an armchair inside in a triangle-line cloth on a taupe base (`chair_lines`: plain grey unless the room draws the cloth from the cushions' UVs, in metres; see `daylight.js` `LINED`), four steel legs |
 | Laptop side table | `tables.py::side_table(h, dia, reach)` | origin, foot runs toward +Y | its foot slides under a chair |
 | Counter stool on a wire frame | `seating.py::wire_stool(seat, width)` | origin, front toward −Y | low black shell, bent-rod runners |
@@ -178,13 +178,14 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Coffee table cube | `tables.py::cube_table(s, lid=, wood=, long=)` | origin | `lid` names a hinged games chest lid; `long` makes a plain one deeper; `wood="greige"` as in the photos |
 | Hallway lockers | `doors.py::lockers(count)` | origin, doors toward −Y | louvres, latches and number plates |
 | Door closer | `doors.py::door_closer(h, open_)` | hinge at x = 0, on the leaf's −Y face | drawn by `door_leaf`; on a leaf standing open its forearm reaches back to a shoe on the frame |
-| Heater cover | `decor.py::convector(length, d, h)` | back on the wall at y = 0, front toward −Y | black steel, slotted sloping top, a joint every metre or so |
+| Heater cover | `decor.py::convector(length, d, h)` | back on the wall at y = 0, front toward −Y | black steel, a bar grille let into the sloping top, folded end caps, a joint every metre or so |
 | Ceiling supply diffuser | `decor.py::square_diffuser` | hangs from z = 0 | flanged pan, dark round duct, two thin square cones; for a 2×2 ft tile |
 | Book-drop truck | `decor.py::return_truck(w, d, h, platform)` | origin | returns the platform's height |
 | Reading-list sign | `decor.py::sign_holder(lines, colour)` | shelf top, front toward −Y | words set in white on `colour` |
-| Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | plain grey vinyl seat block, patterned cloth drawn round the back; `_wrapped()` does the same for other blocks |
+| Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | grey vinyl seat, patterned cloth drawn round a stuffed back; `_wrapped(crown=)` does the same for other blocks and keeps the crown inside `d`, so two backs can stand against each other |
 | Hanging puffer jacket | `decor.py::puffer_jacket` | the hook at the origin, front toward −Y | hangs from a cloth simulation; `puffer_sim.py` re-runs it |
-| Lunch bag, ring binder, ball microphone | `art/media_center/office.py::lunch_bag`, `binder(m)`, `blue_mic` | origin, on a table | |
+| Lunch bag, ring binder lying or standing, ball microphone | `art/media_center/office.py::lunch_bag`, `binder(m)`, `standing_binder(m, thick, label)`, `blue_mic` | origin, on a table or a shelf | |
+| Lit exit sign | `art/media_center/shell.py::exit_sign` | middle, face toward −Y | green letters in a white housing |
 | School backpack | `decor.py::backpack(colour)` | origin, leaning back | darker reinforced foot, piped seams, two zips with cord pulls, a stretch side pocket, padded straps with buckles and tails, a webbing loop |
 | Round waste bin | `decor.py::trash_can(r, h)` | origin | fluted body, two grips, a liner folded over the rim |
 | Snake plant in a white pot | `decor.py::snake_plant(h, r, seed)` | table, shelf or floor | folded, twisted leaves with a yellow margin |
@@ -192,13 +193,20 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Picture ledge | `shelving.py::picture_ledge(w, d)` | **wall** at y = 0, shelf top at z = 0 | books lean on it face out: `shelving.faced_book(key, size, boards)` |
 | Recycling bin with crumpled paper | `decor.py::recycling_bin` | origin | flat printed mark; `crumple()` makes the paper balls |
 | Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece shells with an open gap between the back and the seat (`open_shell()`), bent tube legs; `moulded_shell()` builds closed ones |
+| Stuffed covers, loose cushions, piping | `upholstery.py::stuffed(name, verts, faces, m)`, `cushion(x, y, z, w, d, h, m)`, `cord(skin, points, m)` | wherever the outline is | every soft seat in this room is built from these: tight at the seams, pushed out by the foam, creased where people sit. `cord` lies on the finished cover. `cloth=(pic, size, panels)` cuts a cover from a patterned cloth |
+| Mesh-back task chair | `seating.py::task_chair` | origin, front toward −Y | mesh in a bent frame, lumbar bar, tilt mechanism and lever, gas lift, sewn seat |
+| Square café table | `tables.py::square_table` | origin | edge-banded top on a steel spider, one column, a tapered star foot on levellers |
+| Fitted base cabinets | `tables.py::base_cabinets(w, d, h, fitted=True)` | back on the wall, front toward −Y | `fitted=True` adds bar pulls (`bar_pull()`), locks and a splashback; without it the plain ones The Second Copy uses |
+| Two-shelf book truck | `workspace.py::book_truck` | origin | end boards with a routed hand hole (`end_board()`, `forms.routed()`), sloped shelves, brass cup screws (`cup_screw()`), plate casters |
+| Plastic parts bin | `workspace.py::parts_bin(w, d, h, m, rim)` | origin | tapered wall with both faces, turned-down rim, ribs |
 | Barcode scanner on a stand | `electronics.py::barcode_scanner(cable)` | origin | glowing window; `cable` is the path of its lead |
 | Desk phone | `electronics.py::desk_phone` | origin, on a desk | handset in its cradle, printed keypad, `note=` up to three lines on the screen, `cord_back=` for a narrow shelf |
 | Full-size keyboard | `electronics.py::keyboard(legends=)` | origin, user at −Y | `legends=True` prints the keys, for one the player leans over |
-| Closed or open laptop | `electronics.py::laptop(open_, lid, tag=)` | origin | `tag=` puts an asset label on the closed lid |
+| Closed or open laptop | `electronics.py::laptop(open_, lid, tag=, show=)` | origin | `tag=` puts an asset label on the closed lid; `show(w, d)` draws what is on the screen (see `art/media_center/office.py::lock_screen`) |
 | Hand sanitizer dispenser | `decor.py::sanitizer_dispenser` | **wall** | drip tray and a printed card above |
 | Framed picture, taped sheet | `decor.py::poster_frame(picture=, mount=)`, `pinned(picture, w, h)` | **wall** | `picture` is (material, uv) |
 | Clipboard with a started sheet, tape dispenser, tissue box | `workspace.py::clipboard(title)`, `tape_dispenser()`, `tissue_box()` | desk | small things that make a room look used |
+| Foam boards on edge | `workspace.py::foam_boards(w, h)` | **wall**, +Y | nine sheets leaning back, two black and a few cut down, their left edges level; fills the gap beside a cabinet |
 | Pencil, pile of loose paper | `workspace.py::pencil(length, m)`, `loose_sheets(count, seed=)` | desk | `spread` sets how untidy the pile is |
 
 Handwriting on boards and signs is set with the open-licence fonts in `art/media_center/fonts/`.
@@ -227,7 +235,7 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Archival folder | `museum.py::folder` | 0.62 × 0.46 × 0.01 | origin | — | `label` |
 | Steel flat file, eight drawers | `museum.py::flat_file` | 1.32 × 0.97 × 0.92 | origin | — | — |
 | Notepad and pencil | `museum.py::notepad` | 0.18 × 0.21 × 0.01 | origin | — | — |
-| Door keypad (lit) | `museum.py::keypad` | 0.11 × 0.03 × 0.17 | wall | — | — |
+| Door keypad (lit) | `museum.py::keypad` | 0.11 × 0.03 × 0.17 | wall | — | `digits=True` prints the keys |
 | Steel staff door leaf, push bar | `museum.py::steel_leaf` (+ `push_bar`) | 0.96 × 0.19 × 2.10 | leaf frame, for `doors.hang(build=…)` | — | — |
 | Installation hoarding: slate board, oak base and cap, padlocked access door, vinyl banner, notice | `museum.py::partition` | 2.10 × 0.12 × 3.20 | wall (in a doorway) | — | `lines`, `banner` |
 | Timeline bay, date plate, hook; object tag | `museum.py::timeline_bay`, `object_tag` | 1.11 × 0.08 × 1.56 | wall, foot `z` | — | `date` (long dates wrap) |

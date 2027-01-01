@@ -89,6 +89,17 @@ if (jobs > 1) {
       HTMLCanvasElement.prototype.getContext = function (type, options) {
         return get.call(this, type, { ...options, antialias: false });
       };
+      // It also works out a depth of nothing for a face seen almost edge on,
+      // so single pixels of a shelf 9 m off show through the wall in front.
+      // Real cards don't: take each pixel's depth from its place instead.
+      const source = WebGL2RenderingContext.prototype.shaderSource;
+      WebGL2RenderingContext.prototype.shaderSource = function (shader, text) {
+        const main = /\bvoid\s+main\s*\(\s*(void)?\s*\)/, vertex = this.getShaderParameter(shader, this.SHADER_TYPE) === this.VERTEX_SHADER;
+        if (/^\s*#version 300 es/.test(text) && main.test(text) && !/gl_FragDepth(EXT)?\s*=/.test(text))
+          text = text.replace(main, (vertex ? "out" : "in") + " highp vec2 shotDepth;\nvoid shotMain()") +
+            "\nvoid main() { shotMain(); " + (vertex ? "shotDepth = gl_Position.zw;" : "gl_FragDepth = shotDepth.x / shotDepth.y * .5 + .5;") + " }\n";
+        return source.call(this, shader, text);
+      };
     });
   // The same pose has to give the same picture every time, so that
   // tools/shots_diff.mjs can tell what changed. Chance is dealt from one seed,

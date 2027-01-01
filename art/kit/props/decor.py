@@ -171,7 +171,21 @@ def trash_can(r=0.2, h=0.62):
     for s in (-1, 1):
         with group((s * r * 0.985, 0, h * 0.87)):
             loft([rrect(0.026 - 0.006 * k, 0.12 - 0.012 * k, 0.012 - 0.002 * k, 5, z) for k, z in ((1, -0.013), (0, -0.008), (0, 0.008), (1, 0.013))], F.bin_black, name="Bin grip")
-    lathe(0, 0, h - 0.03, [(r * 1.0, 0), (r * 1.075, 0.02), (r * 1.08, 0.055), (r * 0.98, 0.06)], F.bin_liner, 40)
+    # The liner, gathered over the rim: its folds deepen toward a hem that
+    # never hangs level, and it goes slack again down inside.
+    rnd = Random(int(r * 1000))
+    waves = [(n, rnd.uniform(0, tau), rnd.uniform(0.5, 1.0)) for n in (5, 9, 14, 23, 31)]
+
+    def fold(a, k=0.0):
+        return sum(g * sin(n * a + p + k * n * 0.3) for n, p, g in waves) / 5
+
+    def hem(way, z, deep, drop=0.0):
+        return [((r * way + deep * fold(a, z * 9)) * cos(a), (r * way + deep * fold(a, z * 9)) * sin(a), z - drop * (0.5 + 0.5 * fold(a * 1.0, 2.0)))
+                for a in (tau * k / 144 for k in range(144))]
+
+    loft([hem(1.105, h - 0.070, 0.0150, 0.036), hem(1.112, h - 0.045, 0.0125, 0.020), hem(1.110, h - 0.015, 0.0080), hem(1.098, h + 0.016, 0.0036),
+          hem(1.066, h + 0.030, 0.0022), hem(1.000, h + 0.031, 0.0022), hem(0.930, h + 0.020, 0.0030), hem(0.890, h - 0.040, 0.0060), hem(0.838, h - 0.200, 0.0075)],
+         F.bin_liner, cap=(False, False), name="Bin liner")
 
 
 def square_diffuser():
@@ -192,7 +206,9 @@ def square_diffuser():
         mesh(name, verts, faces, steel)
 
     folded([(.296, -.0025), (.292, -.006), (.262, -.006), (.250, -.0035), (.215, -.0035), (.180, -.0035), (.150, -.0035), (.001, -.0035)], "Diffuser pan")
-    cyl(0, 0, -.0045, .152, .0015, F.black_plastic, n=40)
+    # Pale, for the little light that gets past the cones: black, it was a
+    # blot on the ceiling from across the room.
+    cyl(0, 0, -.0045, .152, .0015, material("Duct in shade", "c6c4bb", .8), n=40)
     # Down the outside, round the hem, back up the inside.
     folded([(.150, -.010), (.206, -.034), (.212, -.0345), (.212, -.0370), (.205, -.0365), (.149, -.0125)], "Outer cone")
     folded([(.088, -.020), (.134, -.052), (.140, -.0530), (.140, -.0555), (.133, -.0550), (.128, -.0530), (.095, -.0530), (.06, -.0530), (.03, -.0530), (.001, -.0530)], "Inner cone")
@@ -222,10 +238,32 @@ def convector(length=2.0, d=0.19, h=0.36):
         x0 = -length / 2 + p * part
         if p:
             box(x0, -d - 0.0006, (front + 0.035) / 2, 0.05, 0.0012, front - 0.035, F.bin_black, 0)
-        many = int((part - 0.09) / 0.034)
         with group((x0 + part / 2, -(d + brow) / 2, (front + h) / 2), rot=(tilt, 0, 0)):
-            for k in range(many):
-                box((k - (many - 1) / 2) * 0.034, 0, 0.0008, 0.017, slope - 0.034, 0.0016, F.black_plastic, 0)
+            # A bar grille dropped into the slope: a dark well, a folded rim
+            # and long bars on edge with a stay across them every hand or so.
+            gw, gd = part - 0.11, slope - 0.026
+            box(0, 0, 0.0004, gw, gd, 0.0010, F.black_plastic, 0)
+            for s in (-1, 1):
+                box(0, s * (gd / 2 + 0.003), 0.0014, gw + 0.012, 0.008, 0.0044, F.frame_grey, 0.0012)
+                box(s * (gw / 2 + 0.003), 0, 0.0014, 0.008, gd - 0.002, 0.0044, F.frame_grey, 0.0012)
+            bars = max(3, int(gd / 0.0165))
+            for k in range(bars):
+                box(0, (k - (bars - 1) / 2) * gd / bars, 0.0020, gw - 0.002, 0.0078, 0.0034, F.frame_grey, 0.0010)
+            stays = max(2, round(gw / 0.24))
+            for k in range(1, stays):
+                box(-gw / 2 + k * gw / stays, 0, 0.0014, 0.0075, gd, 0.0018, F.frame_grey, 0)
+        # The front panel is a tray of its own: a shadow gap under the brow,
+        # and a slotted screw at each end of its foot.
+        for s in (-1, 1):
+            with group((x0 + part / 2 + s * (part / 2 - 0.060), -d - 0.0004, 0.062), rot=(pi / 2, 0, 0)):
+                cyl(0, 0, 0.0008, 0.0062, 0.0022, F.frame_grey, n=16)
+                box(0, 0, 0.0021, 0.0090, 0.0016, 0.0006, F.black_plastic, 0)
+        box(x0 + part / 2, -d - 0.0002, front - 0.016, part - 0.060, 0.0010, 0.0075, F.black_plastic, 0)
+    # Folded end caps, a little proud of the cover all round.
+    for s in (-1, 1):
+        x = s * (length / 2 - 0.006)
+        cap = [(0, 0.030), (-d - 0.003, 0.030), (-d - 0.003, front + 0.001), (-brow - 0.001, h + 0.003), (0, h + 0.003)]
+        loft([[(x + a, y, z) for y, z in cap] for a in (-0.010, 0.010)], F.bin_black, smooth=False, name="Heater end cap")
 
 
 def wall_clock(hour=11, minute=2, second=40):
@@ -267,12 +305,14 @@ def wall_clock(hour=11, minute=2, second=40):
     cyl(0, fy - 0.008, 0, 0.008, 0.005, F.second_red, rot=(pi / 2, 0, 0), n=16)
 
 
-def flag(length=1.6, angle=0.75, stars=50):
+def flag(length=1.6, angle=0.75, stars=50, strands=0):
     """Classroom flag on a gold pole slanting up and out from a wall bracket
     at the origin (wall at y = 0, room toward -Y). Indoors there is no
     wind: the cloth hangs straight down from the pole in soft vertical
     folds, its hoist along the upper part of the pole, gold fringe on the
-    fly edge. stars=48 for a room before 1959: six even rows of eight."""
+    fly edge. stars=48 for a room before 1959: six even rows of eight.
+    strands: how many threads the fringe is cut into, for a flag seen from
+    close by; with none it is a plain cord."""
     du = (0, -sin(angle), cos(angle))  # along the pole
 
     def P(t):
@@ -324,11 +364,32 @@ def flag(length=1.6, angle=0.75, stars=50):
             _star(cloth, u, v)
     # Gold fringe along the hem.
     hem = [cloth(i / 24, 1.0) for i in range(25)]
-    tube([(x, y, z - 0.015) for x, y, z in hem], 0.012, F.fringe_gold)
+    if strands:
+        _fringe(cloth, strands)
+    else:
+        tube([(x, y, z - 0.015) for x, y, z in hem], 0.012, F.fringe_gold)
     # Cord and tassel from the pole top.
     x, y, z = P(t1 + 0.02)
     tube([(x, y, z), (x + 0.03, y - 0.01, z - 0.25), (x + 0.02, y, z - 0.45)], 0.003, F.fringe_gold, bezier=True)
     lathe(x + 0.02, y, z - 0.52, [(0, 0), (0.012, 0.01), (0.008, 0.06), (0.003, 0.08), (0, 0.085)], F.fringe_gold, 12)
+
+
+def _fringe(cloth, strands, drop=0.055):
+    """Bullion fringe on the hem: a woven heading and the threads under it,
+    each a flat ribbon a little longer or shorter than the next."""
+    rnd = Random(17)
+    n = 48
+    head = [cloth(i / n, 1.0) for i in range(n + 1)]
+    sheet([[(x, y, z + up) for x, y, z in head] for up in (0.006, -0.009)], 0.0052, F.fringe_gold, name="Fringe heading")
+    verts, faces = [], []
+    for k in range(strands):
+        a, b = Vector(cloth((k + 0.06) / strands, 1.0)), Vector(cloth((k + 0.94) / strands, 1.0))
+        sway = Vector((rnd.uniform(-0.003, 0.003), rnd.uniform(-0.003, 0.003), -drop * rnd.uniform(0.88, 1.06)))
+        i = len(verts)
+        verts.extend(tuple(p) for p in (a, b, b + sway * 0.55, a + sway * 0.55, b + sway, a + sway))
+        for q in ((0, 1, 2, 3), (3, 2, 4, 5)):
+            faces += [tuple(i + v for v in q), tuple(i + v for v in reversed(q))]
+    mesh("Fringe threads", verts, faces, F.fringe_gold)
 
 
 def _star(cloth, u, v, r=0.0155):

@@ -39,11 +39,27 @@ def _scanner(x):
         box(-.015,-.292,1.029,.21,.016,.009,F.grey_plastic,.004)
         # The stepped return hood cantilevers over the original slot.
         loft([rrect(w,d,r,6,z,-.193,.018) for w,d,r,z in [
-            (.169,.473,.023,1.04),(.178,.47,.026,1.078),
-            (.185,.451,.035,1.156),(.176,.44,.043,1.179),
-            (.162,.415,.044,1.19),(.14,.393,.047,1.194)]],F.grey_plastic,name="Duplex hood")
-        for z in (1.119,1.132,1.145,1.158):
-            box(-.19,-.207,z,.101,.01,.004,F.black_plastic,.001)
+            (.169,.473,.023,1.04),(.1705,.4727,.0232,1.046),(.174,.4715,.025,1.060),(.178,.47,.026,1.078),
+            (.1815,.461,.0305,1.1165),(.1795,.459,.0295,1.1185)]],F.grey_plastic,name="Duplex hood")
+        # The cover over the feed rollers lifts off for a jam: a dark gap
+        # all round, a finger scoop with a green tab in it, and its label.
+        loft([rrect(.176,.4555,.028,6,z,-.193,.018) for z in (1.116,1.124)],F.black_plastic,name="Hood gap")
+        loft([rrect(w,d,r,6,z,-.193,.018) for w,d,r,z in [
+            (.1800,.4590,.0300,1.1210),(.1826,.4600,.0310,1.1230),(.1850,.4510,.0350,1.156),(.176,.44,.043,1.179),
+            (.162,.415,.044,1.19),(.14,.393,.047,1.194)]],F.grey_plastic,name="Hood cover")
+        for z in (1.064,1.076,1.088,1.100):
+            box(-.19,-.2145,z,.101,.0075,.004,F.black_plastic,.001)
+        box(-.193,-.2085,1.1335,.066,.0075,.0150,F.black_plastic,.003)
+        box(-.193,-.2115,1.1295,.046,.0060,.0050,F.sign_green,.0015)
+        with group((-.193,.018,1.1943)):
+            # Which way the originals lie: a page, face up, and an arrow.
+            box(.012,-.150,.0002,.030,.040,.0006,F.silver,0)
+            box(.012,-.150,.0006,.027,.037,.0004,copier_dark,0)
+            for k in range(4):
+                box(.012,-.139-k*.0068,.0009,.018,.0016,.0003,F.silver,0)
+            box(-.020,-.150,.0004,.020,.0030,.0006,F.silver,0)
+            for s in (-1,1):
+                box(-.0265,-.150+s*.0032,.0004,.0105,.0028,.0006,F.silver,0,rot=(0,0,s*.72))
         box(-.102,.018,1.117,.012,.362,.029,F.rubber,.003)
         cyl(-.089,.018,1.131,.005,.335,F.alu,(pi/2,0,0))
         for y in (-.057,.018,.093):

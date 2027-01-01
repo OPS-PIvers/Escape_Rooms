@@ -13,14 +13,14 @@ import { readingStrip } from "../kit/readingStrip.js";
 import { terminal } from "./catalog.js";
 import { stripX } from "./acrostic.js";
 import { winder } from "../kit/crank.js";
-import { winterWindows, contacts, panelLight, standbyGlow } from "./daylight.js";
+import { winterWindows, contacts, cordShade, shadesOn, rangeShade, panelLight, standbyGlow } from "./daylight.js";
 import { schoolClock } from "../kit/dial.js";
 import { proofCase, drawProof, records, bundles } from "./proof.js";
 import { drawWindow, printBench } from "./printBench.js";
 import { printJob } from "./printJob.js";
 import { lunchTable, bindShelf } from "./reading.js";
 import { touchDisplay } from "./copier.js";
-import { canvasMap, standard, softBox } from "../kit/craft.js";
+import { canvasMap, contact, standard, softBox } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
 import { THEO, makeCase, poems } from "./case.js";
 import { queueStatus, sentText } from "./story.js";
@@ -558,9 +558,10 @@ function meters(column) {
 export function props(scene, parts, pivots, uniforms, grounds) {
   bindShelf(parts);
   const updateTable = lunchTable(parts,pivots);
-  const updateLoans = loanCart(scene,parts);
+  const updateLoans = loanCart(scene,parts,pivots);
   panelLight(parts, uniforms);
   contacts(grounds, scene);
+  rangeShade(parts);
   standbyGlow(parts, uniforms);
   const updateGlass = glazing(scene);
   const clock = schoolClock();
@@ -642,8 +643,11 @@ export function props(scene, parts, pivots, uniforms, grounds) {
   column.add(slip);
   slip.updateMatrixWorld();
   pivots.doorA.attach(slip);
-  const reader = frame(column,-8.81,5.999,1.22);
+  // The lock's keypad is on the door itself, over the lever.
+  const reader = frame(column,-9.777,6.0074,1.215);
   const updateReader = accessPad(reader,"keypad");
+  reader.updateMatrixWorld(true);
+  pivots.doorA.attach(reader);
 
   // Theo's Chromebook screen and his papers.
   const laptop = frame(column, -10.145, 7.53, 0.74, 0.2);
@@ -669,6 +673,7 @@ export function props(scene, parts, pivots, uniforms, grounds) {
   sticky.add(note2);
   // Study A keeps its emergency light, which is baked. Paper drawn live
   // over that table takes its share of it from here.
+  shadesOn(papers, [[0, 0, .108, .1395, 0, .003]], [-.13, -.16, .13, .16], .6);
   const inLight = [poem, note2].map((o) => o.material);
   for (const m of inLight) m.emissive.set(0xfff6e4);
 
@@ -698,6 +703,20 @@ export function props(scene, parts, pivots, uniforms, grounds) {
     return lit;
   });
 
+  // What lies in the two middle drawers (office.py drawer_things), and the
+  // shade an open one throws on the carpet.
+  for (const [i, x, y, turn] of [[1, 5.7, 7.2, Math.PI], [4, 5.4, 8.95, 0]]) {
+    const floor = frame(mine, x, y, .382, turn), edge = [-.161, -.27, .161, .20];
+    shadesOn(floor, [[-.08, -.13, .065, .04, .001, .061], [.07, -.17, .04, .025, .001, .02], [.08, -.063, .036, .036, .036, .09]], edge);
+    cordShade(floor, Array.from({ length: 28 }, (_, k) => {
+      const a = k / 14 * Math.PI, u = .064 * Math.cos(a), v = .031 * Math.sin(a);
+      return [-.018 + u * Math.cos(.26) - v * Math.sin(.26), .037 + u * Math.sin(.26) + v * Math.cos(.26)];
+    }), .004);
+    contact(floor, .60, .74, 0, .04).position.y = -.3795;
+    floor.updateMatrixWorld(true);
+    parts["office-drawer-" + i].attach(floor.parent);
+  }
+
   // --- The jigsaw, and the four pieces of its sky ----------------------
   const sky = puzzleTable(scene, parts, pivots, loader);
   const packs = tapePacks(column);
@@ -713,7 +732,7 @@ export function props(scene, parts, pivots, uniforms, grounds) {
   films.position.copy(at(-3.16,8.86,.979));
   column.add(films);
   const lamps = new T.Mesh(new T.CircleGeometry(.006,16), new T.MeshBasicMaterial());
-  lamps.position.copy(at(-5.235,5.962,1.295));
+  lamps.position.copy(at(-5.27,5.962,1.295));
   lamps.name = "lab-lock";
   column.add(lamps);
   const airMap = canvasMap(440,86,(ctx,w,h) => {
@@ -782,8 +801,9 @@ export function props(scene, parts, pivots, uniforms, grounds) {
     for (const m of inLight) {
       m.emissiveMap = m.map;
       m.emissiveIntensity = .55 * (1 - (pose.grid ?? 1));
-      // Its ceiling lamp is dimmer than the main floor's.
-      m.color.setScalar(1 - .15 * (pose.grid ?? 1));
+      // Its ceiling lamp is dimmer than the main floor's, and a sheet lying
+      // flat came out whiter than white.
+      m.color.setScalar(1 - .28 * (pose.grid ?? 1));
     }
     papers.visible = !s.items.includes("page1") || pose.readPoem;
     guide.position.x = stripX(s.column);

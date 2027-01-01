@@ -73,11 +73,21 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
     float t=(2.89-at.y)/r.y;
     vec2 p=at.xz+r.xz*t;
     vec2 q=abs(fract((p-vec2(.305,-.305))/1.83+.5)-.5)*1.83;
-    float w=.012+t*rough*rough*1.15+.14*smoothstep(.18,.34,rough);
+    // A thin bent tube turns through dozens of panels inside one pixel. Blur
+    // them by how far the surface turns there, or chrome comes out speckled.
+    float bend=min(.4,1.5*length(fwidth(n)));
+    float w=.012+t*(rough*rough*1.15+bend)+.14*smoothstep(.18,.34,rough);
     vec2 hit=mix(smoothstep(vec2(.29+w),vec2(.29-w),q),vec2(.317),smoothstep(.3,1.,w));
-    float inroom=smoothstep(-5.7,-5.2,p.x)*smoothstep(14.3,13.8,p.x)*smoothstep(-9.,-8.4,p.y)*smoothstep(11.1,10.6,p.y);
+    // The ceiling's far edge blurs as its panels do. Sharp, it drew a hard
+    // line across every satin seat.
+    float edge=.5+4.*max(0.,w-.12);
+    float inroom=smoothstep(-5.7,-5.7+edge,p.x)*smoothstep(14.3,14.3-edge,p.x)*smoothstep(-9.,-9.+edge*1.2,p.y)*smoothstep(11.1,11.1-edge,p.y);
     vec3 tile=vec3(.20,.19,.17)*(.3+.7*min(1.,dot(light,vec3(.33))));
-    s=mix(s,tile*mix(.12,1.,lampNow),smoothstep(.03,.2,r.y));
+    // Past the ceiling's edge the ray meets the cream walls, lit by the same
+    // panels. With nothing there, the ceiling in a vase was a bright patch
+    // with a hard oval rim.
+    tile=mix(vec3(.42,.40,.355)*(.3+.7*min(1.,dot(light,vec3(.33)))),tile,inroom);
+    s=mix(s,tile*mix(.12,1.,lampNow),smoothstep(.03,.2+.5*smoothstep(.36,.5,rough),r.y));
     s+=lampNow*vec3(1.,.95,.84)*10.*hit.x*hit.y*inroom*smoothstep(.03,.05+rough*.7,r.y)*(.25+.75*open);
   }
   // The flashlight glints back off anything smooth that faces you.
@@ -518,7 +528,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     dials: [4.053,.636,-5.48, 4.258,.603,-5.48, 56,.182],
     loans: [4.536,1.624,-5.6585, 4.6801,1.09,-5.6585, 35,.277],
     cart: [3.37,.765,-5.48, 4.42,.62,-5.48, 62,1.255],
-    studyKeys: [-5.38,1.246,8.81, -5.973+W.EAST,1.22,8.81, 46,.164],
+    studyKeys: [-5.38,1.241,9.777, -5.973+W.EAST,1.215,9.777, 46,.164],
     slip: [-5.295,1.515,9.52, -6.003+W.EAST,1.48,9.52, 31,.241],
     theo: [-6.738,1.1,10.102, -7.586+W.EAST,.848,10.257, 38,.462],
     poem: [-7.127,1.155,9.725, -7.202,.741,9.71, 36,.235],

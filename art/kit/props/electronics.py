@@ -38,9 +38,11 @@ def slim_monitor(w=0.56, h=0.33, base=True, neck=0.2, cable=True):
     loft(nk, F.grey_plastic, name="Monitor neck")
     loft([rrect(0.25, 0.19, 0.06, 6, foot - 0.016, 0, 0.045), rrect(0.25, 0.19, 0.06, 6, foot - 0.006, 0, 0.045),
           rrect(0.23, 0.17, 0.05, 6, foot, 0, 0.045)], F.grey_plastic, name="Monitor base")
-    # A cable dropping out of the back to the desk.
+    # A cable out of the back, down through a grommet in the desk.
     if cable:
-        tube([(0.03, 0.04, -0.06), (0.05, 0.12, -0.15), (0.08, 0.16, foot - 0.012)], 0.004, F.rubber, bezier=True)
+        tube([(0.03, 0.04, -0.06), (0.045, 0.11, -0.16), (0.075, 0.165, foot + 0.05), (0.08, 0.168, foot - 0.015)], 0.004, F.rubber, bezier=True)
+        cyl(0.08, 0.168, foot - 0.0145, 0.030, 0.003, F.black_plastic, n=32, b=0.001)
+        cyl(0.08, 0.168, foot - 0.0127, 0.014, 0.0012, F.rubber, n=24)
 
 
 LEGENDS = (
@@ -192,14 +194,16 @@ def mouse(x=0.0, y=0.0):
         tube([(0, 0.0345, 0.0324), (0, 0.0398, 0.0299), (0, 0.0457, 0.0263), (0, 0.0508, 0.0208), (0, 0.054, 0.0125), (0, 0.0535, 0.005)], 0.0005, F.rubber)
 
 
-def laptop(open_=True, lid=0.3, body=None, pad=None, tag=None):
+def laptop(open_=True, lid=0.3, body=None, pad=None, tag=None, show=None):
     """A thin laptop centred on the origin, keyboard toward the user at -Y
     and the hinge at +Y: a rounded base with chiclet keycaps, a recessed
     trackpad and a hinge barrel. Open, the lid leans `lid` radians back
     from upright, its screen in a bezel facing -Y. Closed (open_=False)
     the lid lies on the base with a seam, a front notch and the maker's
     small bar in one corner. body and pad default to the Chromebook greys.
-    tag: the school's asset number, on a white sticker on the closed lid."""
+    tag: the school's asset number, on a white sticker on the closed lid.
+    show: draws what is on the screen, facing -Y round its middle; it is
+    dark without one."""
     body = body or F.chromebook
     pad = pad or F.grey_plastic
     w, d, t = 0.32, 0.22, 0.016
@@ -234,6 +238,9 @@ def laptop(open_=True, lid=0.3, body=None, pad=None, tag=None):
             loft([[(x, 0.003, z + (d - 0.006) / 2 + 0.002) for x, z, _ in lp], [(x, -0.0025, z + (d - 0.006) / 2 + 0.002) for x, z, _ in lp]], body, name="Laptop lid")
             box(0, -0.0028, (d - 0.006) / 2 + 0.008, w - 0.016, 0.0008, d - 0.036, F.black_plastic, 0)
             box(0, -0.0034, (d - 0.006) / 2 + 0.009, w - 0.03, 0.0006, d - 0.05, F.screen_dark, 0)
+            if show:
+                with group((0, -0.0038, (d - 0.006) / 2 + 0.009)):
+                    show(w - 0.03, d - 0.05)
             box(0, -0.0034, d - 0.016, 0.004, 0.0006, 0.004, F.grey_plastic, 0)
     else:
         loft([rrect(w, d - 0.004, 0.012, 6, t + 0.0015, 0, -0.002), rrect(w, d - 0.004, 0.012, 6, t + 0.0066, 0, -0.002), rrect(w - 0.003, d - 0.007, 0.0105, 6, t + 0.008, 0, -0.002)], body, name="Laptop lid")
@@ -268,9 +275,11 @@ def charging_device():
     box(0,.281,.214,.014,.019,.013,F.black_plastic,.001)
 
 
-def display():
+def display(lead=()):
     """Interactive flat panel on a mobile stand: two posts, a base with
-    casters and a shelf. The screen faces -Y. The game draws on 'screen'."""
+    casters and a shelf. The screen faces -Y. The game draws on 'screen'.
+    lead: the rest of its power lead, from 0.3 m up; it lies loose on the
+    floor without one."""
     mark("screen", w=1.93, h=1.11, z=1.3)
     sw, sh = 1.93, 1.11
     zc = 1.3
@@ -285,7 +294,7 @@ def display():
     box(0, 0.08, 0.95, 0.76, 0.04, 0.06, F.black_plastic, 0.006)
     box(0, -0.12, 0.5, 0.7, 0.35, 0.02, F.black_plastic, 0.004)
     # A tangle of cables down one post.
-    tube([(0.34, 0.1, zc - 0.4), (0.37, 0.14, 0.7), (0.4, 0.12, 0.3), (0.5, 0.3, 0.004)], 0.006, F.rubber, bezier=True)
+    tube([(0.34, 0.1, zc - 0.4), (0.37, 0.14, 0.7), (0.4, 0.12, 0.3), *(lead or [(0.5, 0.3, 0.004)])], 0.006, F.rubber, bezier=True)
 
 
 def desk_phone(body=None, screen=None, cord_back=False, note=()):

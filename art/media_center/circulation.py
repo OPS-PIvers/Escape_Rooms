@@ -6,7 +6,7 @@ its rails, with an old print server forgotten on the fixed range."""
 from math import pi
 from random import Random
 
-from studio import box, cyl, group, item, mark, plane, text, tube
+from studio import box, cyl, group, item, lathe, mark, plane, text, tube
 
 from layout import COVERS, POSTERS, cover_uv, novel_uv, print_uv, range_uv, sign_uv
 from shared import (
@@ -46,7 +46,7 @@ from props import workspace, shelving as shelves_kit, finishes as F
 from props.finishes import edge_band, grey_plastic
 from props.seating import caster
 from props.seating import nesting_chair as mesh_chair
-from studio import material, ring
+from studio import brass, material, ring
 
 rng = Random(57)
 paper_white = F.copy_paper
@@ -55,6 +55,7 @@ sanitizer = material("Sanitizer bottle", "d9e8ea", 0.2, coat=0.5)
 TOP = 1.07  # transaction counter
 DOOR_SWING = 1.9  # the cart's doors, open (assets/js/media/view.js)
 WORK = 0.76  # staff work surface
+KICK = 0.10  # the desk's toe kick
 
 
 def panel_run(x, y0, y1, h, face):
@@ -64,9 +65,25 @@ def panel_run(x, y0, y1, h, face):
     step = (y1 - y0) / n
     for k in range(n):
         a = y0 + k * step
-        box(x, a + step / 2, h / 2 + 0.01, 0.05, step - 0.004, h - 0.02, laminate_grey, 0.003)
+        # The panels start above a black toe kick set back under them, and
+        # stop short of the counter: a shadow line, not a butt joint.
+        box(x, a + step / 2, (KICK + h - 0.010) / 2, 0.05, step - 0.008, h - 0.010 - KICK, laminate_grey, 0.0025)
         # Shallow and mid grey: a deep black joint this thin draws as dashes.
-        box(x - face * 0.002, a, h / 2, 0.042, 0.006, h, enamel, 0)
+        box(x - face * 0.003, a, (KICK + h) / 2, 0.038, 0.010, h - KICK, enamel, 0)
+    box(x - face * 0.004, (y0 + y1) / 2, h - 0.005, 0.034, y1 - y0, 0.010, enamel, 0)
+    box(x - face * 0.030, (y0 + y1) / 2, KICK / 2, 0.016, y1 - y0, KICK, black_plastic, 0.001)
+
+
+def counter_bracket(y, top, reach):
+    """A folded steel bracket that carries the counter's overhang."""
+    x = DESK_X - 0.025
+    box(x - 0.002, y, top - 0.040, 0.004, 0.034, 0.080, silver, 0.0012)
+    box(x - reach / 2, y, top - 0.002, reach, 0.034, 0.004, silver, 0.0012)
+    # The web between them, cut on the slant.
+    loft([[(x - 0.003, y + s * 0.0018, top - 0.074), (x - 0.003, y + s * 0.0018, top - 0.003), (x - reach + 0.012, y + s * 0.0018, top - 0.003), (x - reach + 0.012, y + s * 0.0018, top - 0.012)] for s in (-1, 1)],
+         silver, name="Bracket web")
+    for z in (0.022, 0.060):
+        cyl(x - 0.0046, y + 0.010, top - z, 0.0042, 0.002, chrome, rot=(0, pi / 2, 0), n=10)
 
 
 def desk():
@@ -77,17 +94,23 @@ def desk():
     # West face.
     panel_run(DESK_X, DESK_Y0, lo, TOP, -1)
     panel_run(DESK_X, hi, DESK_Y1, TOP, -1)
-    box(DESK_X, (lo + hi) / 2, WORK / 2, 0.05, hi - lo, WORK, laminate_grey, 0.003)
+    box(DESK_X, (lo + hi) / 2, (KICK + WORK - 0.010) / 2, 0.05, hi - lo - 0.008, WORK - 0.010 - KICK, laminate_grey, 0.0025)
+    box(DESK_X + 0.004, (lo + hi) / 2, WORK - 0.005, 0.034, hi - lo, 0.010, enamel, 0)
+    box(DESK_X + 0.030, (lo + hi) / 2, KICK / 2, 0.016, hi - lo, KICK, black_plastic, 0.001)
+    # Steel brackets under the overhang, clear of what hangs on the front.
+    for y in (-3.3, -2.45, -1.6, -0.75, 1.25, 2.05, 2.85):
+        if DESK_Y0 + 0.1 < y < DESK_Y1 - 0.1:
+            counter_bracket(y, TOP, 0.21)
     # Transaction tops overhang toward the customer.
     for a, b in ((DESK_Y0, lo), (hi, DESK_Y1 + 0.05)):
-        box(DESK_X - 0.1, (a + b) / 2, TOP + 0.015, 0.38, b - a, 0.03, laminate, 0.004)
+        box(DESK_X - 0.1, (a + b) / 2, TOP + 0.015, 0.38, b - a, 0.03, laminate, 0.003)
         # A dark edge band on the customer side, as the real counter has.
         box(DESK_X - 0.2915, (a + b) / 2, TOP + 0.015, 0.003, b - a - 0.006, 0.026, edge_band, 0)
     box(DESK_X - 0.06, (lo + hi) / 2, WORK + 0.015, 0.2, hi - lo, 0.03, laminate, 0.004)
     box(DESK_X - 0.1615, (lo + hi) / 2, WORK + 0.015, 0.003, hi - lo - 0.006, 0.026, edge_band, 0)
     # End panels.
     for y in (DESK_Y0, DESK_Y1):
-        box(DESK_X + 0.37, y, TOP / 2, 0.7, 0.05, TOP, laminate_grey, 0.003)
+        box(DESK_X + 0.37, y, TOP / 2 + 0.006, 0.7, 0.05, TOP - 0.012, laminate_grey, 0.003)
     # Staff work surfaces.
     box(DESK_X + 0.38, (DESK_Y0 + DESK_Y1) / 2, WORK, 0.7, DESK_Y1 - DESK_Y0, 0.03, laminate, 0.004)
     with group((DESK_X + 0.38, (DESK_Y0 + DESK_Y1) / 2, 0)):
@@ -238,8 +261,9 @@ def chromebook_cart():
     # A folded metal carcass with a clear front. A solid block here
     # hides every charger and laptop when the doors are unlocked.
     for s in (-1,1):
-        box(s*(w/2-.008),0,h/2+.08,.016,d,h-.06,enamel,.004)
-    box(0,d/2-.009,h/2+.08,w-.032,.018,h-.06,enamel,.003)
+        box(s*(w/2-.008),0,h/2+.0835,.016,d,h-.053,enamel,.004)
+    # Up into the lid: light came in along the back through a gap there.
+    box(0,d/2-.009,h/2+.0835,w-.032,.018,h-.053,enamel,.003)
     box(0,0,.119,w,d,.018,enamel,.003)
     # The kick panel stops short of the lower shelf's lip and its numbers.
     box(0,-d/2+.01,.158,w-.032,.018,.07,enamel,.003)
@@ -256,21 +280,60 @@ def chromebook_cart():
             with item(f"cart-device-{first+k}"), group((-.42+k*.06,0,z-.11)):
                 charging_device()
     box(0, 0, h + 0.07, w + 0.03, d + 0.03, 0.03, enamel, 0.008)
-    # Vents on the sides.
+    # A bumper round the top's edge. The top itself stays bare: the sign-out
+    # sheet on its clipboard is drawn live at a set height (loans.js).
+    loft([rrect(w + 0.03 + 2 * q, d + 0.03 + 2 * q, 0.016 + q, 5, h + 0.07 + z) for q, z in ((0, -0.009), (0.005, -0.007), (0.007, 0), (0.005, 0.007), (0, 0.009))],
+         F.black_plastic, name="Cart bumper")
     for s in (-1, 1):
-        for k in range(5):
-            box(s * (w / 2 + 0.001), 0, 0.3 + k * 0.05, 0.004, 0.3, 0.012, black_plastic, 0)
+        # Louvres pressed out of each side over a dark slot, and a second
+        # set higher up where the heat leaves.
+        for z0, count in ((0.28, 6), (0.80, 4)):
+            for k in range(count):
+                z = z0 + k * 0.034
+                box(s * (w / 2 + 0.0006), 0, z, 0.002, 0.29, 0.013, black_plastic, 0)
+                # Pressed out of the sheet, so each end runs back into it.
+                loft([[(s * (w / 2 + 0.0003 + a * q), y, z + 0.0095 + (b - 0.0095) * (0.35 + 0.65 * q)) for a, b in ((0, 0.0120), (0.0050, 0.0072), (0.0088, -0.0010), (0.0088, -0.0026), (0.0040, 0.0050), (0, 0.0092))]
+                      for y, q in ((-0.156, 0.02), (-0.152, 0.45), (-0.146, 0.82), (-0.138, 1), (0.138, 1), (0.146, 0.82), (0.152, 0.45), (0.156, 0.02))], enamel, name="Louvre")
+        # Corner posts, folded, with a rubber foot bumper on each.
+        for y in (-1, 1):
+            box(s * (w / 2 + 0.0015), y * (d / 2 - 0.0215), h / 2 + 0.08, 0.004, 0.034, h - 0.09, enamel, 0.0012)
+            box(s * (w / 2 + 0.004), y * (d / 2 - 0.0215), 0.150, 0.012, 0.044, 0.052, F.rubber, 0.005)
+        # A handle recess and the maker's rating plate, unmarked.
+        box(s * (w / 2 + 0.0012), 0.0, 0.62, 0.0024, 0.105, 0.052, F.kick_steel, 0.0008)
     box(0,.02,.62,w-.06,d-.1,.012,enamel_light,0)
     # The doors are modelled (and baked) swung open, so the inside of the
     # cart gets light; the game turns them shut until the lock is solved.
     for side, name in ((-1, "cart-door-l"), (1, "cart-door-r")):
         with item(name), group((side * (w / 2 - 0.005), -d / 2 - 0.006, 0.58), rot=(0, 0, side * DOOR_SWING)):
-            box(-side * w / 4, 0, 0, w / 2 - 0.012, 0.012, h - 0.1, enamel, 0.004)
-            # Returns, hinge knuckles, handles, and a pair of eye plates.
+            # A pressed sheet: the middle stands back a little inside a
+            # border that is folded round its edges.
+            wide, tall, mid = w / 2 - 0.012, h - 0.1, -side * w / 4
+            box(mid, 0.0012, 0, wide, 0.0096, tall, enamel, 0.003)
+            frame = [(rrect(wide - 2 * q, tall - 2 * q, max(0.004, 0.008 - q), 4), y) for q, y in ((0, -0.0036), (0.0006, -0.0052), (0.0020, -0.0060), (0.0260, -0.0060), (0.0285, -0.0052), (0.0315, -0.0034))]
+            loft([[(mid + a, y, b) for a, b, _ in ring_] for ring_, y in frame], enamel, cap=(False, False), name="Door fold")
+            if side > 0:
+                # A rubber lip on one leaf closes the gap between the two.
+                box(-side*(w/2+.001),.0072,0,.017,.0016,tall-.01,F.rubber,0)
+            # Hinge knuckles, handles, and a pair of eye plates.
             for z in (-.33,.33):
                 cyl(0,0,z,.01,.072,chrome,n=16)
+                for j in (-1, 0, 1):
+                    box(0, 0, z + j * .0245, .0212, .0212, .0012, F.kick_steel, 0)
             for z in (-.44,.44):
                 box(-side*w/4,.009,z,w/2-.019,.012,.012,enamel,.002)
+            # Inside, the sheet is folded back on itself round the edges and
+            # stiffened by two pressed ribs, and a rod runs up and down from
+            # the lock through its guides to bolt the door at both ends.
+            for x in (-side*.016,-side*(w/2-.022)):
+                box(x,.0092,0,.014,.0085,.868,enamel,.002)
+            for z in (-.215,.215):
+                loft([[(mid+a,y,z+b) for a,b,_ in rrect(.340-2*q,.052-2*q,.012,5)] for y,q in ((.0058,0),(.0082,.004),(.0094,.0085))],enamel,name="Door rib")
+            rod=-side*.405
+            cyl(rod,.0135,0,.0042,.892,F.silver,n=12)
+            for z in (-.400,-.110,.110,.400):
+                loft([[(rod+a,y,z+b) for a,b,_ in rrect(.026-2*q,.018-2*q,.003,3)] for y,q in ((.0058,0),(.0172,0),(.0184,.0012))],F.kick_steel,name="Rod guide")
+            box(rod,.0135,.128,.030,.0110,.046,F.kick_steel,.0015)
+            cyl(rod,.0195,.128,.0070,.0030,F.silver,(pi/2,0,0),n=16)
             with group((-side*.376,-.007,.04)):
                 # End the two curved elbows inside the straight sleeve.
                 # A single Bezier tube bows out through the grip at centre.
@@ -279,38 +342,54 @@ def chromebook_cart():
                           (0,-.035,end*.055),(0,-.035,end*.042)],.007,chrome,bezier=True)
                     cyl(0,-.035,end*.046,.0096,.003,F.rubber,n=20)
                 cyl(0,-.035,0,.009,.093,grey_plastic,n=20)
-            box(-side*.441,-.009,.128,.047,.008,.038,F.kick_steel,.001)
+            # The hasp's plate, pressed steel with its corners rounded, on
+            # four round-headed screws.
+            loft([[(-side*.441+a,y,.128+b) for a,b,_ in rrect(.050-2*q,.052-2*q,.007-q*.6,5)] for y,q in ((-.0036,0),(-.0062,0),(-.0072,.0012))],F.silver,name="Hasp plate")
             box(-side*.463,-.019,.128,.009,.022,.036,F.kick_steel,.001)
             ring(-side*.463,-.04,.128,.019,.0035,chrome,(0,pi/2,0),n=28)
-            for z in (.118,.138):
-                cyl(-side*.426,-.013,z,.003,.002,F.kick_steel,(pi/2,0,0),n=12)
-            for k in range(6):
-                box(-side * w / 4, -0.007, 0.25 + k * 0.025, w / 2 - 0.12, 0.002, 0.008, black_plastic, 0)
-                box(-side*w/4,-.009,.255+k*.025,w/2-.118,.007,.003,enamel,.001,rot=(.42,0,0))
+            for x in (-side*.4245,-side*.4500):
+                for z in (.1105,.1455):
+                    with group((x,-.0072,z),rot=(pi/2,0,.5)):
+                        lathe(0,0,0,[(.0044,0),(.0042,.0010),(.0030,.0020),(0,.0024)],F.kick_steel,14)
+                        box(0,0,.0024,.0052,.0011,.0005,black_plastic,0)
+            for z0, count in ((0.235, 6), (-0.375, 5)):
+                for k in range(count):
+                    z = z0 + k * 0.026
+                    box(mid, -0.0038, z, w / 2 - 0.13, 0.0012, 0.012, black_plastic, 0)
+                    loft([[(x, -0.0036 - a, z + b) for a, b in ((0, 0.0100), (0.0066, 0.0010), (0.0066, -0.0004), (0, 0.0080))] for x in (mid - w / 4 + 0.062, mid + w / 4 - 0.062)], enamel, name="Louvre")
+            if side < 0:
+                # A card in a steel holder says which slots are behind it.
+                box(mid, -0.0050, 0.160, 0.128, 0.0030, 0.046, F.kick_steel, 0.0010)
+                box(mid, -0.0068, 0.160, 0.112, 0.0008, 0.032, paper_white, 0)
+                text("1 - 30", mid, -0.0074, 0.160, 0.020, black_plastic, "Sans-Bold")
     # The combination lock that holds the doors.
     with item("cart-lock"), group((0,-.358,.62)):
         workspace.combination_lock()
     # Push handle and casters.
     for s in (-1, 1):
-        box(s * (w / 2 + 0.03), -0.2, h - 0.05, 0.025, 0.025, 0.08, chrome, 0.006)
-    tube([(-(w / 2 + 0.03), -0.2, h - 0.01), (w / 2 + 0.03, -0.2, h - 0.01)], 0.013, chrome)
+        # Each end's handle stands on two flanges screwed to the corner posts.
+        x = s * (w / 2 + 0.0035)
+        tube([(x, -0.225, h - 0.11), (x + s * 0.030, -0.225, h - 0.108), (x + s * 0.046, -0.214, h - 0.106), (x + s * 0.050, -0.190, h - 0.105),
+              (x + s * 0.050, 0.190, h - 0.105), (x + s * 0.046, 0.214, h - 0.106), (x + s * 0.030, 0.225, h - 0.108), (x, 0.225, h - 0.11)], 0.011, chrome)
+        for y in (-0.225, 0.225):
+            cyl(x + s * 0.001, y, h - 0.11, 0.021, 0.004, chrome, rot=(0, pi / 2, 0), n=20)
     for sx in (-1, 1):
         for sy in (-1, 1):
             caster(sx * (w / 2 - 0.06), sy * (d / 2 - 0.06))
     # A shallow blue parts bin and a spare USB lead.
     with group((.19,.071,1.085)):
-        box(0,0,.008,.38,.265,.016,F.poly_blue,.005)
-        for a in (-1,1):
-            box(0,a*.128,.077,.38,.009,.143,F.poly_blue,.003)
-            box(a*.186,0,.077,.009,.258,.143,F.poly_blue,.003)
-            box(0,a*.131,.146,.398,.018,.014,F.poly_navy,.003)
-            box(a*.192,0,.146,.016,.254,.014,F.poly_navy,.003)
-        with group((0,0,.016)):
+        workspace.parts_bin(.398, .280, .152)
+        with group((0,0,.004)):
             workspace.spliced_cord()
     # Sign-out clipboard on top.
     with item("clipboard"), group((-0.18, 0.05, h + 0.087), rot=(0, 0, 0.15)):
         box(0, 0, 0, 0.23, 0.32, 0.004, material("Hardboard", "6b4a2e", 0.6), 0.002)
-        box(0, 0.14, 0.006, 0.1, 0.03, 0.01, alu, 0.003)
+        # A sprung wire-and-plate clip.
+        box(0, 0.143, 0.0042, 0.112, 0.030, 0.0022, F.chrome, 0.0008)
+        box(0, 0.132, 0.0072, 0.104, 0.020, 0.0016, F.chrome, 0.0006, rot=(0.20, 0, 0))
+        cyl(0, 0.146, 0.0092, 0.0048, 0.084, F.chrome, rot=(0, pi / 2, 0), n=16)
+        for s in (-1, 1):
+            cyl(s * 0.047, 0.151, 0.0060, 0.0036, 0.0016, brass, n=12)
         box(0, -0.01, 0.0025, 0.21, 0.28, 0.001, paper_white, 0)
 
 
@@ -324,11 +403,9 @@ def returns_cart():
     # End panels, a hand hole near the top through both faces.
     for s_ in (-1, 1):
         x = s_ * (w / 2 - 0.011)
-        box(x, 0, (h + base) / 2 - 0.02, 0.022, d, h - base + 0.04, honey, 0.012)
-        for f in (-1, 1):
-            hole = rrect(0.16, 0.04, 0.02, 5)
-            loft([[(x + f * 0.0105, py, pz + h - 0.12) for py, pz, _ in hole],
-                  [(x + f * 0.0113, py, pz + h - 0.12) for py, pz, _ in hole]], material("Hand hole", "1b1510", 0.8), name="Hand hole")
+        workspace.end_board(x, d, base - 0.04, h, (0.125, 0.036, h - 0.055), honey, r=0.055, thick=0.022, shift=0.13 + 0.12 * (s_ > 0))
+        for y, z in ((-0.165, 0.150), (0.165, 0.150), (0, 0.32), (0, 0.66), (0, 0.90)):
+            workspace.cup_screw(x + s_ * 0.011, y, z, s_)
     # Centre spine.
     box(0, 0, (h + base) / 2, w - 0.04, 0.018, h - base - 0.02, honey, 0.003)
     # Bottom deck and kick rails.
@@ -352,6 +429,7 @@ def returns_cart():
     for sx in (-1, 1):
         for sy in (-1, 1):
             caster(sx * (w / 2 - 0.07), sy * (d / 2 - 0.07), 0.07)
+            box(sx * (w / 2 - 0.07), sy * (d / 2 - 0.07), base - 0.002, 0.062, 0.062, 0.004, F.kick_steel, 0.001)
 
 
 def book_bin():
@@ -407,11 +485,24 @@ def range_unit(i, fixed=False):
                             books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24, once=titles[face])
     # West end panel: dark grey, a label card, a handwheel.
     ex = RANGE_X0 - 0.025
-    box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d - 0.006, RANGE_H + 0.04, enamel, 0.006)
+    tall = RANGE_H + 0.04 - 0.10
+    box(ex, d / 2, 0.10 + tall / 2, 0.05, d - 0.044, tall, enamel, 0.002)
+    # A folded edge up both sides, rounded toward the aisle and painted like
+    # the panel: the real ranges are plain dark grey, so only the shape shows.
+    for y, s in ((0.013, -1), (d - 0.013, 1)):
+        o = [(ex + 0.025, y + s * 0.010), (ex - 0.016, y + s * 0.010), (ex - 0.0235, y + s * 0.0065), (ex - 0.0265, y), (ex - 0.0265, y - s * 0.0095), (ex + 0.025, y - s * 0.0095)]
+        loft([[(a, b, z) for a, b in o] for z in (0.06, RANGE_H + 0.04)], enamel, name="Range edge")
+    # The foot: a scuffed black kick plate behind a safety bar that stops
+    # the carriage if it meets a shoe.
+    box(ex + 0.006, d / 2, 0.060, 0.036, d - 0.046, 0.082, black_plastic, 0.002)
+    if not fixed:
+        box(ex - 0.020, d / 2, 0.066, 0.010, d - 0.075, 0.034, grey_plastic, 0.003)
+        for y in (0.09, d - 0.09):
+            cyl(ex - 0.0256, y, 0.066, 0.005, 0.002, chrome, rot=(0, pi / 2, 0), n=12)
     # A bumper down each edge, so closed ranges meet and no light shows
     # between them from the bright wall beyond.
     for y in (0.009, d - 0.009):
-        box(ex - 0.008, y, RANGE_H / 2 + 0.02, 0.012, 0.018, RANGE_H + 0.02, enamel, 0)
+        box(ex + 0.010, y + (-0.006 if y < d / 2 else 0.006), RANGE_H / 2 + 0.02, 0.014, 0.012, RANGE_H + 0.02, F.rubber, 0)
     with group((ex-.028,d/2,1.63), rot=(0,0,-pi/2)):
         shelves_kit.index_frame()
         with item("stack-card" if i == 0 else f"range-{i}"):
