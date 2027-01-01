@@ -102,7 +102,7 @@ export const SEATS = {
     "yearbooks": {stand: [-3.37, 9.8], look: [-2.44, 0.89, 10.93]},
     "exit-door": {stand: [5.48, -7.87], look: [6.07, 1.2, -9.01]},
     "door-l": {stand: [-8.01, 12.51], look: [-9, 1.19, 13.38]},
-    "office-desk": {stand: [-6.06, -3.25], look: [-7.05, 0.75, -4.34]},
+    "office-desk": {stand: [-6.06, -3.9], look: [-7.05, 0.75, -4.34]},
     "office-notes": {stand: [-7.32, -4.36], look: [-6.85, 1.37, -5.59]},
     "office-drawer": {stand: [-7.32, -4.36], look: [-7.16, 0.31, -3.64]},
     "lab-bench": {stand: [-7.14, 3.65], look: [-8.31, 0.98, 3.15]},
