@@ -716,8 +716,12 @@ export function props(scene, parts, pivots, uniforms, grounds) {
     floor.updateMatrixWorld(true);
     parts["office-drawer-" + i].attach(floor.parent);
   }
-  // And the circulation desk's drawer, which slides out over the carpet too.
-  contact(parts.drawer, .66, .70, 1.35, -4.07).position.y = .0025;
+  // And the circulation desk's drawer. It hangs half a metre up, so its shade
+  // is soft, and darkest against the cabinet. It lies over the metal strip.
+  const under = contact(parts.drawer, .80, 1.05, 1.35, -3.96);
+  under.position.y = .0066;
+  under.material = under.material.clone();
+  under.material.opacity *= .7;
 
   // --- The jigsaw, and the four pieces of its sky ----------------------
   const sky = puzzleTable(scene, parts, pivots, loader);
