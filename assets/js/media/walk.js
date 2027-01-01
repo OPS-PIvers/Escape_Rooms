@@ -143,7 +143,7 @@ function build() {
     BM(OFFICE.x1 - 2.75, OFFICE.x1 - 0.7, OFFICE.back - 0.65, OFFICE.back, "office-desk"),
     BM(OFFICE.x1 - 2.2, OFFICE.x1 - 0.7, 6.85, 7.5, "office-desk"),
     BM(5.25, 5.83, 6.95, 7.55, "office-desk"),
-    BM(5.42, 5.70, 6.35, 6.57, "office-bin"),
+    BM(4.96, 5.24, 7.19, 7.41, "office-bin"),
     // The circulation desk, its drawer, the copier, the Chromebook cart,
     // the returns cart, the book bin, the game shelf.
     BT(DESK_X - 0.07, DESK_X + 0.73, -3.9, 3.07, "desk"),
@@ -200,7 +200,7 @@ const round = [
   ...[-0.8, 0.8].flatMap((dy) => [-0.45, 0.45].map((dx) => CC(bx + dx, STUDY_CY + 0.08 + dy, 0.26))),
   CT(DESK_X + 1.0, 0.4, 0.28),
   CM(6.4, 8.15, 0.3),
-  CM(5.06, 6.98, 0.27),
+  CM(6.35, 6.95, 0.27),
   CM(4.5, 9.0, 0.17),
 ];
 // The office door: shut across its doorway, or swung in against the
