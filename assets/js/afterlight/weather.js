@@ -37,13 +37,15 @@ const shared=`
     }
     return sum;
   }
+  // The picture seen that way: 'coast' is set for each side of the station.
+  vec3 coast(vec2 uv,float lod);
   // Panorama with moving water, then light added on top of it.
   vec3 view(vec2 uv,vec3 v,vec3 lamp,float lod){
     float sea=1.-smoothstep(.385,.45,uv.y);
     float near=clamp((.45-uv.y)*2.4,0.,1.);
     float w=sin(uv.x*(150.-90.*near)+time*.9+7.*noise(uv*vec2(30.,90.)+vec2(0.,time*.35)));
     vec2 q=uv+vec2(.0009,.0021)*sea*near*w;
-    vec3 c=textureLod(photo,clamp(q,.002,.998),lod).rgb;
+    vec3 c=coast(clamp(q,.002,.998),lod);
     float gleam=noise(vec2(uv.x*260.-time*.7,uv.y*820.+time*1.9))*noise(vec2(uv.x*120.+time*.5,uv.y*410.-time));
     c*=1.+sea*(1.1*gleam-.27)*(1.-.18*lod);
     // Dusk closes in while the watch runs on.
@@ -84,15 +86,16 @@ const shared=`
     return c;
   }`;
 
-export function weather(scene,photo){
-  photo.generateMipmaps=true;photo.minFilter=T.LinearMipmapLinearFilter;photo.needsUpdate=true;
+export function weather(scene,photo,photo2){
+  for(const p of [photo,photo2]){p.generateMipmaps=true;p.minFilter=T.LinearMipmapLinearFilter;p.wrapS=p.wrapT=T.ClampToEdgeWrapping;p.needsUpdate=true}
   const uniforms={
-    photo:{value:photo},time:{value:0},signal:{value:0},tower:{value:1},
+    photo:{value:photo},photo2:{value:photo2},time:{value:0},signal:{value:0},tower:{value:1},
     sweep:{value:0},night:{value:0},bolt:{value:0},mast:{value:0},drift:{value:0},
   };
   const pane=new T.Mesh(new T.PlaneGeometry(5.25,1.88),new T.ShaderMaterial({
     uniforms,vertexShader,
     fragmentShader:shared+`
+      vec3 coast(vec2 uv,float lod){return textureLod(photo,uv,lod).rgb;}
       // Beads that sit on the glass and grow until they run.
       vec3 beads(vec2 u,float grow){
         vec2 id=floor(u),f=fract(u)-.5;
@@ -167,10 +170,29 @@ export function weather(scene,photo){
   }));
   pane.position.set(0,1.82,-3.412);
   scene.add(pane);
-  // The same evening wraps round the open gallery.
+  // The gallery looks the other way, over the open sea to the south. The
+  // cliffs run on along the west, with the lighthouse on them.
   const outside=new T.Mesh(new T.SphereGeometry(29,48,32),new T.ShaderMaterial({
     uniforms,side:T.BackSide,vertexShader,
     fragmentShader:shared+`
+      uniform sampler2D photo2;
+      // The second picture was taken in the last of the daylight. This brings
+      // it down to the first one's dusk: darker, bluer, the whites held back.
+      vec3 dusk(vec3 c){return pow(c,vec3(1.12,1.08,1.0))*vec3(.50,.55,.68);}
+      vec3 coast(vec2 uv,float lod){
+        vec2 at=uv+vec2(0.,.021);
+        vec3 raw=textureLod(photo2,at,lod).rgb;
+        // The picture is drawn larger than it is: bring its edges back.
+        vec3 c=dusk(max(raw*.4,raw+.55*(raw-textureLod(photo2,at,lod+1.8).rgb)));
+        // The lighthouse is the first picture's own, cut along its outline and
+        // set down behind the brink of the headland, where the sky ends.
+        vec2 p=vec2(1.-uv.x,uv.y+.044),t=p-vec2(.181,.660);
+        float wide=t.y<.039?.0068-.02*max(0.,t.y):t.y<.047?.0090:t.y<.064?.0060:t.y<.068?.0032:.0009;
+        float tower_=smoothstep(.0007,-.0003,abs(t.x)-wide)*step(-.02,t.y)*smoothstep(.0735,.0725,t.y);
+        float house=smoothstep(.0007,-.0003,abs(p.x-.1632)-.0128)*step(.64,p.y)*smoothstep(.6765,.6755,p.y);
+        float open_=smoothstep(.09,.15,dot(raw,vec3(.33)));
+        return mix(c,textureLod(photo,p,lod).rgb,max(tower_,house)*open_);
+      }
       // Straight down over the rail the painting has run out. The water there
       // is laid flat under you instead: two casts of the painting's own near
       // water, turned across each other and drifting, so no edge or fold shows.
@@ -180,7 +202,7 @@ export function weather(scene,photo){
         q+=.10*vec2(noise(q*2.3+time*.21),noise(q*2.3+9.-time*.17))-.05;
         vec2 a=q*vec2(.62,1.95)+vec2(.2+time*.010,.35-time*.036);
         vec2 b=mat2(.90,.44,-.44,.90)*q*vec2(.71,1.62)+vec2(4.7-time*.012,1.3-time*.024);
-        vec3 one=textureLod(photo,fold(a),.3).rgb,two=textureLod(photo,fold(b),.3).rgb;
+        vec3 one=dusk(textureLod(photo2,fold(a),.3).rgb),two=dusk(textureLod(photo2,fold(b),.3).rgb);
         float pick=smoothstep(.38,.62,fbm(q*1.5+vec2(time*.04,-time*.03)));
         vec3 c=mix(one,two,pick);
         // Swell going past underneath, and foam torn off the rocks.
@@ -188,7 +210,7 @@ export function weather(scene,photo){
         // ripples are laid over it again, fine and running the other way.
         float close_=smoothstep(.42,.80,-d.y);
         vec2 e=fold(b*2.9+vec2(time*.05,time*.08));
-        vec3 crisp=textureLod(photo,e,0.).rgb,soft=textureLod(photo,e,5.).rgb;
+        vec3 crisp=textureLod(photo2,e,0.).rgb,soft=textureLod(photo2,e,5.).rgb;
         c*=mix(1.,clamp((dot(crisp,vec3(.33))+.03)/(dot(soft,vec3(.33))+.03),.45,2.1),.85*close_);
         float heave=fbm(q*1.15+vec2(-time*.10,time*.13));
         c*=.62+.72*heave;
@@ -201,22 +223,22 @@ export function weather(scene,photo){
         q+=.16*vec2(fbm(q*1.3+3.),fbm(q*1.3+11.))-.08;
         vec2 a=q*vec2(.52,1.05)+vec2(.6+time*.0022,.3-time*.006);
         vec2 b=mat2(.88,.47,-.47,.88)*q*vec2(.61,1.25)+vec2(3.1,1.7-time*.007);
-        vec3 one=textureLod(photo,vec2(.05,.735)+vec2(.72,.235)*abs(mod(a,2.)-1.),1.2).rgb;
-        vec3 two=textureLod(photo,vec2(.05,.735)+vec2(.72,.235)*abs(mod(b,2.)-1.),1.2).rgb;
+        vec3 one=dusk(textureLod(photo2,vec2(.05,.735)+vec2(.72,.235)*abs(mod(a,2.)-1.),1.2).rgb);
+        vec3 two=dusk(textureLod(photo2,vec2(.05,.735)+vec2(.72,.235)*abs(mod(b,2.)-1.),1.2).rgb);
         vec3 c=mix(one,two,smoothstep(.36,.64,fbm(q*.9+vec2(5.,-time*.01))));
         return c*mix(vec3(1.),vec3(.30,.36,.5),night);
       }
       void main(){
         vec3 d=normalize(world-cameraPosition);
-        vec2 p=vec2(.5+atan(d.x,d.z)/3.14159,.48+asin(d.y)*.57);
+        vec2 p=vec2(.5-atan(d.x,d.z)/3.14159,.48+asin(d.y)*.57);
         // The painting covers the half of the horizon ahead. Towards either end
         // a squall closes the view and stays shut behind, so neither the coast
         // nor the light ever repeats in reverse.
         float out_=abs(p.x-.5);
         float swirl=fbm(vec2(out_*15.+time*.02,p.y*6.));
-        float squall=smoothstep(.365-.03*p.y,.495,out_+.11*(swirl-.5));
+        float squall=smoothstep(.40-.03*p.y,.497,out_+.11*(swirl-.5));
         p.x=1.-abs(mod(p.x,2.)-1.);
-        vec3 lamp=96.*vec3(-.775,.389,.498);
+        vec3 lamp=96.*vec3(-.798,.317,.513);
         vec3 c=view(p,d,lamp,squall*.6);
         float under=1.-smoothstep(.03,.17,p.y+.05*(noise(d.xz*9.+time*.1)-.5));
         if(under>0.)c=mix(c,below(d),under);

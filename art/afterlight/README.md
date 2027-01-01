@@ -140,7 +140,10 @@ list names only parts that really sit inside each other, such as a lamp in its
 housing. Small working props are in `fittings.py`.
 
 The sea, rain, lightning and Moth are live (`weather.js`, `soundings.js`), not
-baked. `sound.webp` covers the half of the horizon ahead. Below the rail and
+baked. `sound.webp` is the view north from the laboratory window. `sound_2.webp` is
+the view south from the gallery, brought down to the same dusk by `dusk()`; the
+lighthouse on its cliffs is cut from `sound.webp` in `coast()`, and the lamp's
+direction beside it has to move with it. Each covers the half of the horizon ahead. Below the rail and
 overhead, where the painting runs out, `weather.js` lays its own water and cloud
 out flat instead of stretching the last row of pixels. Keep the painting's
 horizon at eye level in that mapping: any lower and the sea line bows and tilts
@@ -199,7 +202,7 @@ One Blender unit is one metre. North is positive Y in Blender and negative Z
 in Three.js. Moving parts are exported as separate batches. Keep walk.js
 and apparatus.js in sync with geometry changes. The baked studio uses
 Night Shift's wood swatch, CC0 detail map, lighting pass, font and Three.js
-licenses. sound.webp is original generated coastal artwork. bench.webp and
+licenses. sound.webp and sound_2.webp are original generated coastal artwork. bench.webp and
 the environment reflections are game captures.
 
 After every bake, serve the repository on port 3000 and run

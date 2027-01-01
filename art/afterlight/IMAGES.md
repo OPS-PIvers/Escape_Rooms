@@ -1,6 +1,6 @@
 # Afterlight: pictures
 
-No picture in this room is drawn with code (CLAUDE.md). Both of these came from an image model, and `assets/js/afterlight/prints.js` lists them for the room and the offline file. The prompts are kept here in case a picture is ever made again. Nothing is waiting.
+No picture in this room is drawn with code (CLAUDE.md). These came from an image model, and `assets/js/afterlight/prints.js` lists the first two for the room and the offline file. The prompts are kept here in case a picture is ever made again. Nothing is waiting.
 
 The chart is trimmed by 14 pixels at each side and 10 at the top and bottom, which loses its rounded corners. Its water lies between 20% and 80% of the width, so the nine squares do too (`chartGrid` in `prints.js`). The names, soundings, bearings and codes are type set over it in `apparatus.js`, clear of the shores and of the fold down the middle. A new sheet with its water elsewhere needs a new `chartGrid`.
 
@@ -48,4 +48,28 @@ Camera and framing: eye level from a seated person in the boat. The tower stands
 Size: 1024 x 1024 pixels, square. It does not need to tile.
 
 Avoid: people, faces, hands, any lettering or numbers, boat names, flags, logos, watermarks, date stamps, white print border, frame, modern buildings, wind turbines, sepia monochrome.
+```
+
+### 3. The sea from the gallery
+
+File: `assets/afterlight/sound_2.webp` (1248 × 832), from Paul on December 31, 2026, only compressed. It is the view south from the outer gallery. `weather.js` darkens it to the dusk of `sound.webp`, and sets the lighthouse of `sound.webp` on its cliffs. The prompt asked for more pixels:
+
+```
+A stormy sea and rocky coast at dusk, seen from a coastal research station. It is the view in another direction from an existing picture of the same place and the same minute, so it must match that picture's weather and light but show a different coast.
+
+Subject: open, heavy sea with long dark swells and white crests. On the right, a line of tall black basalt cliffs steps back into mist, with surf breaking white at the foot. Left of centre, far off, stand two low rocky islets of different sizes. A low, wet headland closes the far left. A few dark wet rocks with foam running off them sit in the bottom left corner only.
+
+Sky: heavy, torn storm cloud, darkest at the top, with slanting curtains of rain. This view faces away from the sunset, so there is no orange glow, only a thin, colder band of pale blue-grey light along the horizon with a trace of dusty rose.
+
+Style: photorealistic, like a sharp photograph from a full-frame camera. Natural wave shapes and real rock texture, no painterly strokes.
+
+Palette: upper sky #213854 to #1D324D, cloud #28374F, light at the horizon #514A55 to #6E7789, far sea #1A2D40, near sea #263544, foam #A9B7C6, rock #11171F.
+
+Lighting: the last cold light of dusk from the sky, low in contrast. No sun, no moon, no lightning.
+
+Camera and framing: eye level from about 15 metres above the water, looking straight out. The sea horizon is dead level, 52% of the way down the picture. Normal lens, no fisheye bending. Keep the outer 5% at the left and right misty and plain.
+
+Size: 3072 x 2048 pixels, landscape (3:2). It does not need to tile.
+
+Avoid: a lighthouse, buildings, town lights, boats, birds, people, a sunset glow, lightning, water drops on the lens, text, logos, watermarks, borders.
 ```
